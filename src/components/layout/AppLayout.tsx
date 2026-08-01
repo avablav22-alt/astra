@@ -4,14 +4,23 @@ import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { StatusBar } from './StatusBar'
 import { AiDock } from './AiDock'
+import { useData } from '#/data/store'
+import { sendToAstra } from '#/ai/chatStore'
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const location = useLocation()
+  const db = useData()
 
   // Close the mobile sidebar on route change.
   useEffect(() => setSidebarOpen(false), [location.pathname])
+
+  // The universal search box asks Claude: open the assistant and send the query.
+  function handleSearch(query: string) {
+    setAiOpen(true)
+    void sendToAstra(query, db)
+  }
 
   // ⌘K / Ctrl+K focuses search; Esc closes the AI dock.
   useEffect(() => {
@@ -42,6 +51,7 @@ export function AppLayout() {
         <TopBar
           onMenu={() => setSidebarOpen(true)}
           onOpenAi={() => setAiOpen(true)}
+          onSearch={handleSearch}
         />
         <main id="main" className="flex-1">
           <Outlet />
