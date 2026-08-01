@@ -12,6 +12,8 @@
 import { useSyncExternalStore } from 'react'
 import type {
   Assignment,
+  AssignmentStatus,
+  CalendarEvent,
   Class,
   GradeCategory,
   GradeItem,
@@ -34,6 +36,8 @@ export interface Db {
   classes: Class[]
   gradeCategories: GradeCategory[]
   gradeItems: GradeItem[]
+  assignments: Assignment[]
+  events: CalendarEvent[]
 }
 
 const KEY = 'astra-db-v1'
@@ -44,6 +48,8 @@ function seed(): Db {
     classes: seedClasses,
     gradeCategories: seedCategories,
     gradeItems: seedGradeItems,
+    assignments: seedAssignments,
+    events: seedEvents,
   }
 }
 
@@ -105,8 +111,6 @@ export function useData() {
   const db = useDb()
   return {
     ...db,
-    assignments: seedAssignments,
-    events: seedEvents,
     gpaHistory: seedGpaHistory,
     insight: seedInsight,
   }
@@ -184,6 +188,70 @@ export const actions = {
       ...state,
       gradeItems: state.gradeItems.filter((g) => g.id !== id),
     })
+  },
+
+  addAssignment(a: Omit<Assignment, 'id'>): Assignment {
+    const created = { ...a, id: uid('a') }
+    set({ ...state, assignments: [...state.assignments, created] })
+    return created
+  },
+  updateAssignment(id: string, patch: Partial<Assignment>) {
+    set({
+      ...state,
+      assignments: state.assignments.map((a) =>
+        a.id === id ? { ...a, ...patch } : a,
+      ),
+    })
+  },
+  removeAssignment(id: string) {
+    set({
+      ...state,
+      assignments: state.assignments.filter((a) => a.id !== id),
+    })
+  },
+  /** Advance an assignment's status: todo → in_progress → done → todo. */
+  cycleAssignmentStatus(id: string) {
+    const order: AssignmentStatus[] = ['todo', 'in_progress', 'done']
+    set({
+      ...state,
+      assignments: state.assignments.map((a) => {
+        if (a.id !== id) return a
+        if (a.status === 'graded') return a
+        const i = order.indexOf(a.status)
+        return { ...a, status: order[(i + 1) % order.length] }
+      }),
+    })
+  },
+  setAssignmentDone(id: string, done: boolean) {
+    set({
+      ...state,
+      assignments: state.assignments.map((a) =>
+        a.id === id ? { ...a, status: done ? 'done' : 'todo' } : a,
+      ),
+    })
+  },
+
+  addEvent(e: Omit<CalendarEvent, 'id'>): CalendarEvent {
+    const created = { ...e, id: uid('e') }
+    set({ ...state, events: [...state.events, created] })
+    return created
+  },
+  addEvents(list: Array<Omit<CalendarEvent, 'id'>>) {
+    const created = list.map((e) => ({ ...e, id: uid('e') }))
+    set({ ...state, events: [...state.events, ...created] })
+  },
+  updateEvent(id: string, patch: Partial<CalendarEvent>) {
+    set({
+      ...state,
+      events: state.events.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+    })
+  },
+  removeEvent(id: string) {
+    set({ ...state, events: state.events.filter((e) => e.id !== id) })
+  },
+  /** Clear the study blocks the AI planner created (kind === 'study'). */
+  clearStudyBlocks() {
+    set({ ...state, events: state.events.filter((e) => e.kind !== 'study') })
   },
 }
 
@@ -361,4 +429,77 @@ export function neededOnFinal(
   if (w <= 0) return targetPercent
   // target = current*(1-w) + final*w  ⟹  final = (target - current*(1-w)) / w
   return (targetPercent - currentPercent * (1 - w)) / w
+}
+
+/* ---------------------------------------------------------------------------
+   The AI Planner — "here's the smartest way to spend your time."
+   A deterministic scheduler: rank open work by priority, then pack focused
+   blocks (Pomodoro-style, with breaks) into the available window. No LLM
+   required — the intelligence is in the priority model.
+--------------------------------------------------------------------------- */
+export interface PlanOptions {
+  start: Date
+  availableMinutes: number
+  blockMinutes?: number
+  breakMinutes?: number
+}
+
+export interface StudyPlan {
+  blocks: Array<Omit<CalendarEvent, 'id'>>
+  usedMinutes: number
+  covered: Array<{ title: string; classId: string; minutes: number }>
+  leftover: string[] // titles that didn't fit
+}
+
+export function planStudySessions(
+  db: Pick<Db, 'classes' | 'gradeCategories' | 'gradeItems' | 'assignments'>,
+  opts: PlanOptions,
+): StudyPlan {
+  const blockLen = opts.blockMinutes ?? 50
+  const breakLen = opts.breakMinutes ?? 10
+  const ranked = rankedAssignments(db.assignments, db)
+
+  const blocks: StudyPlan['blocks'] = []
+  const covered: StudyPlan['covered'] = []
+  const leftover: string[] = []
+
+  let remaining = opts.availableMinutes
+  const cursor = new Date(opts.start)
+  let used = 0
+
+  for (const a of ranked) {
+    // Tests carry no est time — budget a review session for them.
+    let need = a.estMinutes > 0 ? a.estMinutes : 45
+    if (remaining < 20) {
+      leftover.push(a.title)
+      continue
+    }
+    let spentOnThis = 0
+    while (need > 0 && remaining >= 20) {
+      const len = Math.min(blockLen, need, remaining)
+      const startISO = new Date(cursor).toISOString()
+      cursor.setMinutes(cursor.getMinutes() + len)
+      const endISO = new Date(cursor).toISOString()
+      blocks.push({
+        title: `Study · ${a.title}`,
+        kind: 'study',
+        classId: a.classId,
+        start: startISO,
+        end: endISO,
+      })
+      need -= len
+      remaining -= len
+      used += len
+      spentOnThis += len
+      // Insert a break if there's more to do.
+      if (remaining >= 20 && (need > 0 || ranked.indexOf(a) < ranked.length - 1)) {
+        cursor.setMinutes(cursor.getMinutes() + breakLen)
+      }
+    }
+    if (spentOnThis > 0)
+      covered.push({ title: a.title, classId: a.classId, minutes: spentOnThis })
+    if (need > 0) leftover.push(a.title)
+  }
+
+  return { blocks, usedMinutes: used, covered, leftover }
 }

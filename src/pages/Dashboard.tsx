@@ -95,10 +95,12 @@ export function Dashboard() {
               {insight.body}
             </p>
           </div>
-          <Button variant="primary" className="shrink-0 self-start sm:self-center">
-            {insight.action}
-            <ArrowUpRight className="h-4 w-4" />
-          </Button>
+          <Link to="/calendar" className="shrink-0 self-start sm:self-center">
+            <Button variant="primary">
+              {insight.action}
+              <ArrowUpRight className="h-4 w-4" />
+            </Button>
+          </Link>
         </div>
       </Card>
 
@@ -154,10 +156,12 @@ export function Dashboard() {
               })}
             </div>
             <div className="px-5 py-3">
-              <Button variant="ghost" size="sm" className="w-full">
-                View all assignments
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Button>
+              <Link to="/assignments">
+                <Button variant="ghost" size="sm" className="w-full">
+                  View all assignments
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
             </div>
           </Card>
 

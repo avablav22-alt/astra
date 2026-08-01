@@ -6,9 +6,10 @@ for a student to replace 10–15 separate apps with Astra while feeling _less_
 stressed and _more_ supported.
 
 This repository is the web client. It is being built in phases (see
-[Roadmap](#roadmap)). **Live now: Phase 1** (app shell, design system,
-dashboard) and **Phase 2** (Classes, the flagship Grade Calculator, and the GPA
-tracker — with local persistence).
+[Roadmap](#roadmap)). **Live now:** the app shell + design system + dashboard
+(P1), Classes + the flagship Grade Calculator + GPA tracker (P2), and
+Assignments + Calendar + the AI Planner (P3) — all on a local-persistence data
+layer that swaps to Supabase later without UI changes.
 
 ## Stack
 
@@ -61,15 +62,17 @@ inline script in `index.html` (no flash) and toggled via `src/lib/theme.ts`.
 ```
 src/
 ├── components/
-│   ├── layout/   AppLayout · Sidebar · TopBar · StatusBar · AiDock
-│   ├── classes/  ClassDialog · GradeItemDialog · FinalCalculator
-│   └── ui/       Card · Button · Badge · Input · Dialog · ProgressRing · TrendChart
+│   ├── layout/     AppLayout · Sidebar · TopBar · StatusBar · AiDock
+│   ├── classes/    ClassDialog · GradeItemDialog · FinalCalculator
+│   ├── assignments/AssignmentDialog
+│   ├── calendar/   MonthView · WeekView · PlannerDialog
+│   └── ui/         Card · Button · Badge · Input · Dialog · ProgressRing · TrendChart
 ├── data/
 │   ├── types.ts  domain model (mirrors the eventual Supabase schema)
 │   ├── mock.ts   realistic seed data, anchored to "now"
 │   └── store.ts  reactive persistent store: useData()/useDb() · actions · selectors
-├── lib/          nav · theme · format · utils(cn, colorVar)
-├── pages/        Dashboard · Classes · ClassDetail · Grades · Placeholder + previews
+├── lib/          nav · theme · format · calendar · utils(cn, colorVar)
+├── pages/        Dashboard · Classes · ClassDetail · Grades · Assignments · Calendar · Placeholder
 ├── App.tsx       router
 ├── main.tsx      entry
 └── styles.css    design tokens + component layer
@@ -89,10 +92,16 @@ that have entries. This makes the **Grade Calculator** (per-class breakdown with
 editable weights, add/edit/delete grades) and the **"what do I need on the
 final?"** solver (`neededOnFinal`) real, live math rather than static numbers.
 
-> Only the student's own data (classes, categories, grades, profile) persists.
-> The demo "feed" on the dashboard (today's schedule, sample assignments) stays
-> anchored to the current date so the app always looks live. Clear it anytime
-> with `localStorage.removeItem('astra-db-v1')` (or `actions.reset()`).
+> The student's own data (classes, categories, grades, assignments, events,
+> profile) persists to `localStorage`; seed data is anchored to the current
+> date on first load so the app looks live out of the box. Reset anytime with
+> `localStorage.removeItem('astra-db-v1')` (or `actions.reset()`).
+
+**The AI Planner** (`planStudySessions`) is a deterministic scheduler, not an
+LLM call: it ranks open work by the same priority model the dashboard uses,
+then packs 50-minute focus blocks (with breaks) into the time you have and
+writes them back as study events. "I have 3 hours" → the smartest plan for
+them. The conversational tutor arrives in Phase 4.
 
 ## The dashboard
 
@@ -110,7 +119,7 @@ Built in phases, each working before the next begins:
 
 1. **App shell + design system + dashboard** ← _live_
 2. **Classes + Grade Calculator + GPA tracker** ← _live (local persistence; Supabase later)_
-3. Assignments + Calendar + AI Planner
+3. **Assignments + Calendar + AI Planner** ← _live_
 4. AI Assistant / Tutor with full app context (Anthropic API)
 5. Syllabus Parser + Notes + Study Mode + Study Methods
 6. Reading Mode, Essay Studio, Research Assistant, Knowledge Graph, OCR

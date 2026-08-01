@@ -29,8 +29,8 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, phase: 1, group: 'core', built: true },
   { to: '/classes', label: 'Classes', icon: BookOpen, phase: 2, group: 'core', built: true },
-  { to: '/assignments', label: 'Assignments', icon: ListChecks, phase: 3, group: 'core' },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays, phase: 3, group: 'core' },
+  { to: '/assignments', label: 'Assignments', icon: ListChecks, phase: 3, group: 'core', built: true },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays, phase: 3, group: 'core', built: true },
   { to: '/ai', label: 'AI', icon: Bot, phase: 4, group: 'core' },
   { to: '/notes', label: 'Notes', icon: FileText, phase: 5, group: 'core' },
   { to: '/study', label: 'Study', icon: Target, phase: 5, group: 'core' },
