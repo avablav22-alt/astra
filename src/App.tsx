@@ -6,12 +6,13 @@ import { ClassDetail } from '#/pages/ClassDetail'
 import { Grades } from '#/pages/Grades'
 import { Assignments } from '#/pages/Assignments'
 import { Calendar } from '#/pages/Calendar'
+import { AI } from '#/pages/AI'
 import { Placeholder } from '#/pages/Placeholder'
 import { previews } from '#/pages/previews'
 
 // Routes that are fully built get real pages; everything else renders a
 // roadmap preview from `previews`.
-const BUILT = new Set(['/classes', '/assignments', '/calendar'])
+const BUILT = new Set(['/classes', '/assignments', '/calendar', '/ai'])
 const placeholderRoutes = Object.entries(previews)
   .filter(([path]) => !BUILT.has(path))
   .map(([path, feature]) => ({
@@ -30,6 +31,7 @@ const router = createBrowserRouter([
       { path: 'grades', element: <Grades /> },
       { path: 'assignments', element: <Assignments /> },
       { path: 'calendar', element: <Calendar /> },
+      { path: 'ai', element: <AI /> },
       ...placeholderRoutes,
       {
         path: '*',

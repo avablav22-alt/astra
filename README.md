@@ -7,9 +7,9 @@ stressed and _more_ supported.
 
 This repository is the web client. It is being built in phases (see
 [Roadmap](#roadmap)). **Live now:** the app shell + design system + dashboard
-(P1), Classes + the flagship Grade Calculator + GPA tracker (P2), and
-Assignments + Calendar + the AI Planner (P3) — all on a local-persistence data
-layer that swaps to Supabase later without UI changes.
+(P1), Classes + the flagship Grade Calculator + GPA tracker (P2), Assignments +
+Calendar + the AI Planner (P3), and the AI Tutor/mentor (P4) — all on a
+local-persistence data layer that swaps to Supabase later without UI changes.
 
 ## Stack
 
@@ -66,13 +66,15 @@ src/
 │   ├── classes/    ClassDialog · GradeItemDialog · FinalCalculator
 │   ├── assignments/AssignmentDialog
 │   ├── calendar/   MonthView · WeekView · PlannerDialog
+│   ├── ai/         ChatThread · Composer
 │   └── ui/         Card · Button · Badge · Input · Dialog · ProgressRing · TrendChart
+├── ai/           types · context · localMentor · provider · chatStore · MessageCards
 ├── data/
 │   ├── types.ts  domain model (mirrors the eventual Supabase schema)
 │   ├── mock.ts   realistic seed data, anchored to "now"
 │   └── store.ts  reactive persistent store: useData()/useDb() · actions · selectors
 ├── lib/          nav · theme · format · calendar · utils(cn, colorVar)
-├── pages/        Dashboard · Classes · ClassDetail · Grades · Assignments · Calendar · Placeholder
+├── pages/        Dashboard · Classes · ClassDetail · Grades · Assignments · Calendar · AI · Placeholder
 ├── App.tsx       router
 ├── main.tsx      entry
 └── styles.css    design tokens + component layer
@@ -100,8 +102,26 @@ final?"** solver (`neededOnFinal`) real, live math rather than static numbers.
 **The AI Planner** (`planStudySessions`) is a deterministic scheduler, not an
 LLM call: it ranks open work by the same priority model the dashboard uses,
 then packs 50-minute focus blocks (with breaks) into the time you have and
-writes them back as study events. "I have 3 hours" → the smartest plan for
-them. The conversational tutor arrives in Phase 4.
+writes them back as study events. "I have 3 hours" → the smartest plan for them.
+
+**The assistant** (`src/ai/`) is designed to *think*, not just answer, so a
+reply can carry structured cards — a study plan, live grade math, a ranked
+to-do list — beside its prose. The engine is pluggable behind one interface
+(`AiProvider`):
+
+- **`localProvider`** (default) is an offline, context-aware mentor. It reads
+  the full app picture (`buildContext`) and maps intents to real computations:
+  "I have 3 hours" → a plan; "I'm overwhelmed" → reassurance + priorities; "what
+  do I need on my Calc final to keep a B+?" → `neededOnFinal` math. No key, no
+  network — it always works.
+- **`anthropicProvider`** implements the same interface against a server route
+  (`VITE_ASTRA_AI_ENDPOINT`) that holds the API key — the key must never reach
+  the browser. `contextSummary(db)` is the system brief it would send. When that
+  env var is set, `getProvider()` selects it automatically; otherwise the local
+  mentor stays the default.
+
+The conversation lives in its own persisted store (`chatStore`), shared by the
+full **/ai** page and the global **Ask Astra** dock.
 
 ## The dashboard
 
@@ -120,7 +140,7 @@ Built in phases, each working before the next begins:
 1. **App shell + design system + dashboard** ← _live_
 2. **Classes + Grade Calculator + GPA tracker** ← _live (local persistence; Supabase later)_
 3. **Assignments + Calendar + AI Planner** ← _live_
-4. AI Assistant / Tutor with full app context (Anthropic API)
+4. **AI Assistant / Tutor with full app context** ← _live (local mentor; Anthropic-ready)_
 5. Syllabus Parser + Notes + Study Mode + Study Methods
 6. Reading Mode, Essay Studio, Research Assistant, Knowledge Graph, OCR
 7. Journal, Habits, Brain Dump, Resource Library, Analytics, Gamification

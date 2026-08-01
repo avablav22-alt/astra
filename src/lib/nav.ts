@@ -31,7 +31,7 @@ export const navItems: NavItem[] = [
   { to: '/classes', label: 'Classes', icon: BookOpen, phase: 2, group: 'core', built: true },
   { to: '/assignments', label: 'Assignments', icon: ListChecks, phase: 3, group: 'core', built: true },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays, phase: 3, group: 'core', built: true },
-  { to: '/ai', label: 'AI', icon: Bot, phase: 4, group: 'core' },
+  { to: '/ai', label: 'AI', icon: Bot, phase: 4, group: 'core', built: true },
   { to: '/notes', label: 'Notes', icon: FileText, phase: 5, group: 'core' },
   { to: '/study', label: 'Study', icon: Target, phase: 5, group: 'core' },
   { to: '/grades', label: 'Grades', icon: TrendingUp, phase: 2, group: 'core', built: true },
