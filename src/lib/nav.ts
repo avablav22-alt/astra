@@ -38,7 +38,7 @@ export const navItems: NavItem[] = [
   { to: '/college', label: 'College', icon: GraduationCap, phase: 8, group: 'college', built: true },
   { to: '/portfolio', label: 'Portfolio', icon: FolderKanban, phase: 8, group: 'college', built: true },
   { to: '/analytics', label: 'Analytics', icon: BarChart3, phase: 7, group: 'system', built: true },
-  { to: '/settings', label: 'Settings', icon: Settings, phase: 9, group: 'system' },
+  { to: '/settings', label: 'Settings', icon: Settings, phase: 9, group: 'system', built: true },
 ]
 
 export const brandIcon = Sparkles

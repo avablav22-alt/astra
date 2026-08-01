@@ -31,6 +31,9 @@ import { GrowthTimeline } from '#/pages/college/GrowthTimeline'
 import { InterviewCoach } from '#/pages/college/InterviewCoach'
 import { Resume } from '#/pages/college/Resume'
 import { Portfolio } from '#/pages/Portfolio'
+import { Settings } from '#/pages/Settings'
+import { Onboarding } from '#/pages/Onboarding'
+import { usePrefs } from '#/lib/prefs'
 import { Placeholder } from '#/pages/Placeholder'
 import { previews } from '#/pages/previews'
 
@@ -46,6 +49,7 @@ const BUILT = new Set([
   '/analytics',
   '/college',
   '/portfolio',
+  '/settings',
 ])
 const placeholderRoutes = Object.entries(previews)
   .filter(([path]) => !BUILT.has(path))
@@ -105,6 +109,7 @@ const router = createBrowserRouter([
         ],
       },
       { path: 'portfolio', element: <Portfolio /> },
+      { path: 'settings', element: <Settings /> },
       ...placeholderRoutes,
       {
         path: '*',
@@ -125,5 +130,7 @@ const router = createBrowserRouter([
 ])
 
 export function App() {
+  const { onboarded } = usePrefs()
+  if (!onboarded) return <Onboarding />
   return <RouterProvider router={router} />
 }

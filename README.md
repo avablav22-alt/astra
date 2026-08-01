@@ -5,12 +5,11 @@ brain that helps students plan, learn, grow, and apply to college. The goal is
 for a student to replace 10–15 separate apps with Astra while feeling _less_
 stressed and _more_ supported.
 
-This repository is the web client. It is being built in phases (see
-[Roadmap](#roadmap)). **Live now:** the app shell + design system + dashboard
-(P1), Classes + the flagship Grade Calculator + GPA tracker (P2), Assignments +
-Calendar + the AI Planner (P3), the AI Tutor/mentor (P4), and the Syllabus
-Parser + Notes + Study Mode + Study Methods (P5) — all on a local-persistence
-data layer that swaps to Supabase later without UI changes.
+This repository is the web client. **All nine build phases are live** (see
+[Roadmap](#roadmap)) — from the academic core through the College OS,
+onboarding, accessibility, and monetization flags — running on a
+local-persistence data layer that swaps to Supabase later without UI changes,
+with every AI/heuristic feature behind a seam ready for the Anthropic API.
 
 ## Stack
 
@@ -158,7 +157,12 @@ Built in phases, each working before the next begins:
 6. **Reading Mode, Essay Studio, Research Assistant, Knowledge Graph, OCR** ← _live (Workspace tabs under Notes)_
 7. **Journal, Habits, Brain Dump, Resource Library, Analytics, Gamification** ← _live (tabs under Analytics)_
 8. **College OS: Command Center, Match, Scholarships, Activities, Story Vault, Growth, Interview, Resume, Portfolio** ← _live_
-9. Integrations, onboarding polish, accessibility pass, monetization flags
+9. **Integrations, onboarding, accessibility, monetization flags** ← _live_
 
-Nav items past Phase 1 show a roadmap badge and render a preview of what's
-coming, so the shell already reads as a whole product.
+All twelve nav destinations are built. Preferences (theme, AI tone/help level,
+integration toggles, reduced-motion + high-contrast a11y, plan/feature flags,
+data reset) live in `src/lib/prefs.ts`; a first-run **onboarding** flow
+(`src/pages/Onboarding.tsx`, gated on `prefs.onboarded`) collects the student's
+profile, classes, and AI preferences. Integrations are OAuth stubs and nothing
+is paywalled — the monetization architecture (`FEATURES`, `hasFeature`) is in
+place for when it's switched on.
