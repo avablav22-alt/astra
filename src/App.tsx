@@ -33,9 +33,14 @@ import { Resume } from '#/pages/college/Resume'
 import { Portfolio } from '#/pages/Portfolio'
 import { Settings } from '#/pages/Settings'
 import { Onboarding } from '#/pages/Onboarding'
+import { Auth } from '#/pages/Auth'
 import { usePrefs } from '#/lib/prefs'
 import { Placeholder } from '#/pages/Placeholder'
 import { previews } from '#/pages/previews'
+import { Sparkles } from 'lucide-react'
+import { cloudEnabled } from '#/data/supabase'
+import { useSyncStatus } from '#/data/store'
+import { useAuth } from '#/auth/authStore'
 
 // Routes that are fully built get real pages; everything else renders a
 // roadmap preview from `previews`.
@@ -129,8 +134,38 @@ const router = createBrowserRouter([
   },
 ])
 
-export function App() {
+/** A calm full-screen splash shown while the session / cloud data load. */
+function Splash() {
+  return (
+    <div className="relative grid min-h-dvh place-items-center overflow-hidden">
+      <div className="aurora" aria-hidden />
+      <div className="flex flex-col items-center gap-3">
+        <div className="grid h-12 w-12 animate-pulse place-items-center rounded-2xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-lg">
+          <Sparkles className="h-6 w-6" />
+        </div>
+        <span className="text-sm text-muted-foreground">Loading Astra…</span>
+      </div>
+    </div>
+  )
+}
+
+/** Local-only mode (no Supabase configured): onboarding gates the app. */
+function LocalApp() {
   const { onboarded } = usePrefs()
   if (!onboarded) return <Onboarding />
   return <RouterProvider router={router} />
+}
+
+/** Cloud mode: require an account, then load the user's synced data. */
+function CloudApp() {
+  const { session, loading } = useAuth()
+  const sync = useSyncStatus()
+  if (loading) return <Splash />
+  if (!session) return <Auth />
+  if (sync !== 'ready') return <Splash />
+  return <RouterProvider router={router} />
+}
+
+export function App() {
+  return cloudEnabled ? <CloudApp /> : <LocalApp />
 }

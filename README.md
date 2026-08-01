@@ -67,6 +67,36 @@ give it your Anthropic key. It's five clicks:
 If the key is missing or the AI service hiccups, Astra silently falls back to
 the offline mentor — it never shows an error to the student.
 
+## Accounts + cloud sync (optional)
+
+Out of the box, a student's data lives in their browser (`localStorage`) — real
+and persistent, but single-device. To add **login + cross-device sync** so the
+same account works on phone and laptop, connect a free
+[Supabase](https://supabase.com) project:
+
+1. Create a project at **supabase.com** (free tier is plenty).
+2. Open **SQL Editor → New query**, paste the contents of
+   [`supabase/schema.sql`](supabase/schema.sql), and **Run**. That creates the
+   `astra_state` table and its Row Level Security policies.
+3. In Supabase **Settings → API**, copy the **Project URL** and the **anon
+   public** key.
+4. In Vercel **Settings → Environment Variables**, add both (they're public and
+   safe in the browser — RLS restricts each user to their own row):
+
+   | Name | Value |
+   | --- | --- |
+   | `VITE_SUPABASE_URL` | `https://YOUR-PROJECT.supabase.co` |
+   | `VITE_SUPABASE_ANON_KEY` | the long `anon public` key |
+5. **Redeploy.**
+
+Now the app shows a sign-in / sign-up screen, and every change syncs to the
+cloud. **How it works:** the in-memory store stays the instant, offline-first
+source of truth the UI reads from; each change is mirrored to Supabase as one
+JSON document per user (`astra_state`, keyed by `user_id`). On sign-in the
+document is pulled down; last write wins across a user's own devices. Leave the
+two env vars unset and Astra stays in local-only mode — no code changes needed
+either way (`src/data/supabase.ts` returns `null`, and `cloudEnabled` is false).
+
 ## Design system
 
 The whole visual language lives at the top of **`src/styles.css`**. Raw values

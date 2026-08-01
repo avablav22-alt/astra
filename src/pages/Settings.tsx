@@ -3,8 +3,10 @@ import {
   Bot,
   Check,
   CreditCard,
+  Cloud,
   Database,
   Link2,
+  LogOut,
   Moon,
   Palette,
   Settings as SettingsIcon,
@@ -12,6 +14,8 @@ import {
   User,
 } from 'lucide-react'
 import { actions, useData } from '#/data/store'
+import { cloudEnabled } from '#/data/supabase'
+import { useAuth, signOut } from '#/auth/authStore'
 import {
   FEATURES,
   hasFeature,
@@ -31,6 +35,7 @@ export function Settings() {
   const { student } = useData()
   const prefs = usePrefs()
   const { theme, toggle } = useTheme()
+  const { session } = useAuth()
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
@@ -221,6 +226,35 @@ export function Settings() {
       </Section>
 
       {/* Data */}
+      {cloudEnabled && (
+        <Section icon={Cloud} title="Account">
+          <Row
+            title="Signed in"
+            desc={session?.user.email ?? 'Your data syncs across every device.'}
+            control={
+              <Badge>
+                <Cloud className="h-3 w-3" /> Synced
+              </Badge>
+            }
+          />
+          <Row
+            title="Sign out"
+            desc="You'll be signed out on this device. Your data stays safe in the cloud."
+            control={
+              <Button
+                variant="soft"
+                size="sm"
+                onClick={() => {
+                  if (confirm('Sign out of Astra on this device?')) void signOut()
+                }}
+              >
+                <LogOut className="h-4 w-4" /> Sign out
+              </Button>
+            }
+          />
+        </Section>
+      )}
+
       <Section icon={Database} title="Data">
         <Row
           title="Reset demo data"

@@ -10,6 +10,7 @@
  * and category weights by the pure selectors at the bottom of this file.
  */
 import { useSyncExternalStore } from 'react'
+import { supabase } from './supabase'
 import type {
   Activity,
   Assignment,
@@ -141,11 +142,114 @@ function set(next: Db) {
   state = next
   persist()
   listeners.forEach((l) => l())
+  if (!applyingRemote) scheduleCloudPush()
 }
 
 function subscribe(cb: () => void) {
   listeners.add(cb)
   return () => listeners.delete(cb)
+}
+
+/* ---------------------------------------------------------------------------
+   Cloud sync (Supabase).
+
+   The in-memory store above stays the single, synchronous source of truth the
+   UI reads from — instant, offline-first. When a user is signed in, every
+   change is also mirrored to Supabase as one JSON document per user
+   (`astra_state` table, one row keyed by user_id, guarded by RLS). On sign-in
+   we pull that document down; last write wins across a user's own devices.
+
+   When Supabase isn't configured, none of this runs and the app is local-only.
+--------------------------------------------------------------------------- */
+const TABLE = 'astra_state'
+let currentUserId: string | null = null
+let applyingRemote = false
+let pushTimer: ReturnType<typeof setTimeout> | null = null
+
+/* A tiny reactive flag so the UI can show a splash until the first cloud pull
+   finishes (avoids a flash of stale/local data before the account loads). */
+type SyncStatus = 'idle' | 'pulling' | 'ready' | 'error'
+let syncStatus: SyncStatus = supabase ? 'idle' : 'ready'
+const syncListeners = new Set<() => void>()
+function setSyncStatus(s: SyncStatus) {
+  syncStatus = s
+  syncListeners.forEach((l) => l())
+}
+export function useSyncStatus(): SyncStatus {
+  return useSyncExternalStore(
+    (cb) => {
+      syncListeners.add(cb)
+      return () => syncListeners.delete(cb)
+    },
+    () => syncStatus,
+    () => syncStatus,
+  )
+}
+
+/** Replace the whole store from a remote source without echoing back to cloud. */
+function applyRemote(next: Db) {
+  applyingRemote = true
+  set(next)
+  applyingRemote = false
+}
+
+function scheduleCloudPush() {
+  if (!supabase || !currentUserId) return
+  if (pushTimer) clearTimeout(pushTimer)
+  pushTimer = setTimeout(() => void pushToCloud(), 800)
+}
+
+async function pushToCloud() {
+  if (!supabase || !currentUserId) return
+  const { error } = await supabase.from(TABLE).upsert(
+    {
+      user_id: currentUserId,
+      data: state as unknown as Record<string, unknown>,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' },
+  )
+  if (error && import.meta.env.DEV) console.error('[astra] cloud push failed', error)
+}
+
+/** Called by the auth layer when a user signs in. Pulls their cloud document
+ *  (or, for a brand-new account, migrates whatever's local up to the cloud). */
+export async function onSignIn(userId: string) {
+  currentUserId = userId
+  if (!supabase) return
+  setSyncStatus('pulling')
+  try {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select('data')
+      .eq('user_id', userId)
+      .maybeSingle()
+    if (error) throw error
+    if (data?.data) {
+      // Existing account → cloud is the source of truth on this device.
+      applyRemote({ ...seed(), ...(data.data as Partial<Db>) })
+    } else {
+      // First sign-in for this account → move current (local) data up.
+      await pushToCloud()
+    }
+    setSyncStatus('ready')
+  } catch (err) {
+    if (import.meta.env.DEV) console.error('[astra] cloud pull failed', err)
+    // Fall back to whatever's local so the app still works.
+    setSyncStatus('ready')
+  }
+}
+
+/** Called by the auth layer on sign-out. Clears the view for the next person. */
+export function onSignOut() {
+  currentUserId = null
+  if (pushTimer) clearTimeout(pushTimer)
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    /* ignore */
+  }
+  applyRemote(seed())
 }
 
 /** A tiny id generator (crypto when available, timestamp fallback). */
