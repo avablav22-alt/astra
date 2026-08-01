@@ -11,11 +11,13 @@
  */
 import { useSyncExternalStore } from 'react'
 import type {
+  Activity,
   Assignment,
   AssignmentStatus,
   BrainDumpItem,
   CalendarEvent,
   Class,
+  College,
   Essay,
   Flashcard,
   FlashcardDeck,
@@ -23,16 +25,22 @@ import type {
   GradeItem,
   Habit,
   JournalEntry,
+  Milestone,
   Note,
+  PortfolioItem,
   Reading,
   Resource,
+  Scholarship,
   Source,
+  Story,
   Student,
 } from './types'
 import {
+  activities as seedActivities,
   assignments as seedAssignments,
   brainDump as seedBrainDump,
   classes as seedClasses,
+  colleges as seedColleges,
   decks as seedDecks,
   essays as seedEssays,
   events as seedEvents,
@@ -42,10 +50,14 @@ import {
   habits as seedHabits,
   insight as seedInsight,
   journal as seedJournal,
+  milestones as seedMilestones,
   notes as seedNotes,
+  portfolio as seedPortfolio,
   readings as seedReadings,
   resources as seedResources,
+  scholarships as seedScholarships,
   sources as seedSources,
+  stories as seedStories,
   student as seedStudent,
 } from './mock'
 
@@ -66,6 +78,12 @@ export interface Db {
   habits: Habit[]
   brainDump: BrainDumpItem[]
   resources: Resource[]
+  colleges: College[]
+  scholarships: Scholarship[]
+  activities: Activity[]
+  stories: Story[]
+  milestones: Milestone[]
+  portfolio: PortfolioItem[]
 }
 
 const KEY = 'astra-db-v1'
@@ -87,6 +105,12 @@ function seed(): Db {
     habits: seedHabits,
     brainDump: seedBrainDump,
     resources: seedResources,
+    colleges: seedColleges,
+    scholarships: seedScholarships,
+    activities: seedActivities,
+    stories: seedStories,
+    milestones: seedMilestones,
+    portfolio: seedPortfolio,
   }
 }
 
@@ -406,6 +430,108 @@ export const actions = {
   },
   removeResource(id: string) {
     set({ ...state, resources: state.resources.filter((r) => r.id !== id) })
+  },
+
+  // --- College OS ---
+  addCollege(c: Omit<College, 'id'>): College {
+    const created = { ...c, id: uid('col') }
+    set({ ...state, colleges: [...state.colleges, created] })
+    return created
+  },
+  updateCollege(id: string, patch: Partial<College>) {
+    set({
+      ...state,
+      colleges: state.colleges.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    })
+  },
+  removeCollege(id: string) {
+    set({ ...state, colleges: state.colleges.filter((c) => c.id !== id) })
+  },
+  toggleRequirement(collegeId: string, reqId: string) {
+    set({
+      ...state,
+      colleges: state.colleges.map((c) =>
+        c.id !== collegeId
+          ? c
+          : {
+              ...c,
+              requirements: c.requirements.map((r) =>
+                r.id === reqId ? { ...r, done: !r.done } : r,
+              ),
+            },
+      ),
+    })
+  },
+
+  addScholarship(s: Omit<Scholarship, 'id'>): Scholarship {
+    const created = { ...s, id: uid('sch') }
+    set({ ...state, scholarships: [...state.scholarships, created] })
+    return created
+  },
+  updateScholarship(id: string, patch: Partial<Scholarship>) {
+    set({
+      ...state,
+      scholarships: state.scholarships.map((s) =>
+        s.id === id ? { ...s, ...patch } : s,
+      ),
+    })
+  },
+  removeScholarship(id: string) {
+    set({ ...state, scholarships: state.scholarships.filter((s) => s.id !== id) })
+  },
+
+  addActivity(a: Omit<Activity, 'id'>): Activity {
+    const created = { ...a, id: uid('act') }
+    set({ ...state, activities: [...state.activities, created] })
+    return created
+  },
+  updateActivity(id: string, patch: Partial<Activity>) {
+    set({
+      ...state,
+      activities: state.activities.map((a) => (a.id === id ? { ...a, ...patch } : a)),
+    })
+  },
+  removeActivity(id: string) {
+    set({ ...state, activities: state.activities.filter((a) => a.id !== id) })
+  },
+
+  addStory(s: Omit<Story, 'id'>): Story {
+    const created = { ...s, id: uid('story') }
+    set({ ...state, stories: [created, ...state.stories] })
+    return created
+  },
+  updateStory(id: string, patch: Partial<Story>) {
+    set({
+      ...state,
+      stories: state.stories.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    })
+  },
+  removeStory(id: string) {
+    set({ ...state, stories: state.stories.filter((s) => s.id !== id) })
+  },
+
+  addMilestone(m: Omit<Milestone, 'id'>): Milestone {
+    const created = { ...m, id: uid('ms') }
+    set({ ...state, milestones: [...state.milestones, created] })
+    return created
+  },
+  removeMilestone(id: string) {
+    set({ ...state, milestones: state.milestones.filter((m) => m.id !== id) })
+  },
+
+  addPortfolio(p: Omit<PortfolioItem, 'id'>): PortfolioItem {
+    const created = { ...p, id: uid('pf') }
+    set({ ...state, portfolio: [created, ...state.portfolio] })
+    return created
+  },
+  updatePortfolio(id: string, patch: Partial<PortfolioItem>) {
+    set({
+      ...state,
+      portfolio: state.portfolio.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+    })
+  },
+  removePortfolio(id: string) {
+    set({ ...state, portfolio: state.portfolio.filter((p) => p.id !== id) })
   },
 
   addReading(r: Omit<Reading, 'id'>): Reading {

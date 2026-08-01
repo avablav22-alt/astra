@@ -157,7 +157,7 @@ Built in phases, each working before the next begins:
 5. **Syllabus Parser + Notes + Study Mode + Study Methods** ← _live_
 6. **Reading Mode, Essay Studio, Research Assistant, Knowledge Graph, OCR** ← _live (Workspace tabs under Notes)_
 7. **Journal, Habits, Brain Dump, Resource Library, Analytics, Gamification** ← _live (tabs under Analytics)_
-8. College OS (Command Center, Story Vault, Activities, Resume, Portfolio, …)
+8. **College OS: Command Center, Match, Scholarships, Activities, Story Vault, Growth, Interview, Resume, Portfolio** ← _live_
 9. Integrations, onboarding polish, accessibility pass, monetization flags
 
 Nav items past Phase 1 show a roadmap badge and render a preview of what's

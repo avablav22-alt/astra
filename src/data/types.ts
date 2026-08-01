@@ -199,6 +199,72 @@ export interface Resource {
   note?: string
 }
 
+/* --- College OS ---------------------------------------------------------- */
+
+export type CollegeTier = 'reach' | 'target' | 'safety'
+export type AppStatus = 'considering' | 'in_progress' | 'submitted' | 'accepted' | 'rejected'
+
+export interface College {
+  id: ID
+  name: string
+  tier: CollegeTier
+  status: AppStatus
+  deadline?: string // ISO
+  requirements: { id: ID; label: string; done: boolean }[]
+  notes?: string
+}
+
+export interface Scholarship {
+  id: ID
+  name: string
+  amount: number
+  deadline?: string
+  status: 'saved' | 'applying' | 'submitted' | 'won'
+  url?: string
+  requirement?: string
+}
+
+export interface Activity {
+  id: ID
+  name: string
+  role: string
+  category: string
+  hoursPerWeek?: number
+  weeksPerYear?: number
+  years: number[]
+  description: string
+}
+
+/** Story Vault — private life stories to draw on for essays. */
+export interface Story {
+  id: ID
+  title: string
+  prompt?: string
+  text: string
+  tags: string[]
+}
+
+export type MilestoneKind = 'academic' | 'leadership' | 'personal' | 'award' | 'project'
+
+export interface Milestone {
+  id: ID
+  date: string // ISO
+  title: string
+  description: string
+  kind: MilestoneKind
+}
+
+export type PortfolioKind = 'project' | 'writing' | 'art' | 'code' | 'other'
+
+export interface PortfolioItem {
+  id: ID
+  title: string
+  kind: PortfolioKind
+  description: string
+  url?: string
+  tags: string[]
+}
+
 export type SourceKind = 'book' | 'article' | 'website' | 'video' | 'journal'
 
 /** Research Assistant — a tracked source with notes and citation fields. */

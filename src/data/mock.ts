@@ -1,19 +1,25 @@
 import type {
+  Activity,
   Assignment,
   AiInsight,
   BrainDumpItem,
   CalendarEvent,
   Class,
+  College,
   Essay,
   FlashcardDeck,
   GradeCategory,
   GradeItem,
   Habit,
   JournalEntry,
+  Milestone,
   Note,
+  PortfolioItem,
   Reading,
   Resource,
+  Scholarship,
   Source,
+  Story,
   Student,
   Weekday,
 } from './types'
@@ -588,6 +594,170 @@ export const resources: Resource[] = [
     title: 'The Progressive Era — overview',
     url: 'https://www.gilderlehrman.org/',
     note: 'Primary sources for DBQs.',
+  },
+]
+
+/* ---------------------------------------------------------------------------
+   College OS seeds
+--------------------------------------------------------------------------- */
+function futureISO(daysFromNow: number): string {
+  const d = new Date(now)
+  d.setDate(d.getDate() + daysFromNow)
+  d.setHours(23, 59, 0, 0)
+  return d.toISOString()
+}
+
+export const colleges: College[] = [
+  {
+    id: 'col_1',
+    name: 'Stanford University',
+    tier: 'reach',
+    status: 'in_progress',
+    deadline: futureISO(95),
+    notes: 'Loves the CS + music combo. Draft essay #2.',
+    requirements: [
+      { id: 'rq1', label: 'Common App essay', done: true },
+      { id: 'rq2', label: 'Supplemental essays (3)', done: false },
+      { id: 'rq3', label: 'Letters of rec (2)', done: true },
+      { id: 'rq4', label: 'Transcript', done: false },
+    ],
+  },
+  {
+    id: 'col_2',
+    name: 'UC Berkeley',
+    tier: 'target',
+    status: 'in_progress',
+    deadline: futureISO(60),
+    requirements: [
+      { id: 'rq5', label: 'UC application', done: false },
+      { id: 'rq6', label: 'Personal insight questions (4)', done: false },
+      { id: 'rq7', label: 'Activities list', done: true },
+    ],
+  },
+  {
+    id: 'col_3',
+    name: 'University of Michigan',
+    tier: 'target',
+    status: 'considering',
+    deadline: futureISO(110),
+    requirements: [
+      { id: 'rq8', label: 'Common App essay', done: true },
+      { id: 'rq9', label: 'Michigan supplement', done: false },
+    ],
+  },
+  {
+    id: 'col_4',
+    name: 'UT Austin',
+    tier: 'safety',
+    status: 'submitted',
+    deadline: futureISO(-5),
+    requirements: [
+      { id: 'rq10', label: 'ApplyTexas essay', done: true },
+      { id: 'rq11', label: 'Transcript', done: true },
+    ],
+  },
+]
+
+export const scholarships: Scholarship[] = [
+  {
+    id: 'sch_1',
+    name: 'Coca-Cola Scholars',
+    amount: 20000,
+    deadline: futureISO(40),
+    status: 'applying',
+    requirement: 'Leadership essay + 2 recommendations',
+  },
+  {
+    id: 'sch_2',
+    name: 'National Merit Scholarship',
+    amount: 2500,
+    deadline: futureISO(25),
+    status: 'saved',
+    requirement: 'PSAT semifinalist confirmation',
+  },
+  {
+    id: 'sch_3',
+    name: 'Local Rotary Club Award',
+    amount: 1500,
+    deadline: futureISO(15),
+    status: 'saved',
+    requirement: 'Community service reflection',
+  },
+]
+
+export const activities: Activity[] = [
+  {
+    id: 'act_1',
+    name: 'Robotics Team',
+    role: 'Team Captain',
+    category: 'STEM',
+    hoursPerWeek: 8,
+    weeksPerYear: 30,
+    years: [10, 11],
+    description:
+      'Led a 15-person team to the regional championship; managed build schedule and mentored freshmen.',
+  },
+  {
+    id: 'act_2',
+    name: 'School Newspaper',
+    role: 'Opinion Editor',
+    category: 'Journalism',
+    hoursPerWeek: 4,
+    weeksPerYear: 32,
+    years: [10, 11],
+    description: 'Edit a weekly opinion section; grew readership 40% with a student-issues series.',
+  },
+  {
+    id: 'act_3',
+    name: 'Volunteer Tutoring',
+    role: 'Math Tutor',
+    category: 'Community Service',
+    hoursPerWeek: 3,
+    weeksPerYear: 36,
+    years: [9, 10, 11],
+    description: 'Tutor middle-schoolers in algebra at the public library.',
+  },
+]
+
+export const stories: Story[] = [
+  {
+    id: 'story_1',
+    title: 'The robot that wouldn’t turn',
+    prompt: 'A challenge you overcame',
+    text: 'The night before regionals, our robot’s drivetrain seized. Instead of panicking, I split the team into diagnosis and rebuild...',
+    tags: ['leadership', 'resilience', 'STEM'],
+  },
+  {
+    id: 'story_2',
+    title: 'Grandma’s recipe cards',
+    prompt: 'Background / identity',
+    text: 'Every Sunday I translate my grandmother’s handwritten recipes from Cantonese. It’s how I hold onto a language I’m slowly losing...',
+    tags: ['identity', 'family', 'culture'],
+  },
+]
+
+export const milestones: Milestone[] = [
+  { id: 'ms_1', date: futureISO(-400), title: 'Joined Robotics Team', description: 'First real taste of engineering.', kind: 'academic' },
+  { id: 'ms_2', date: futureISO(-250), title: 'Elected Opinion Editor', description: 'First leadership role in journalism.', kind: 'leadership' },
+  { id: 'ms_3', date: futureISO(-120), title: 'Regional Robotics Champions', description: 'Captained the team to first place.', kind: 'award' },
+  { id: 'ms_4', date: futureISO(-30), title: 'Started college essays', description: 'Began drafting the Common App personal statement.', kind: 'personal' },
+]
+
+export const portfolio: PortfolioItem[] = [
+  {
+    id: 'pf_1',
+    title: 'StudySync — a study-group scheduler',
+    kind: 'code',
+    description: 'A React app that matches classmates by free time. Built over a summer.',
+    url: 'https://github.com/',
+    tags: ['React', 'TypeScript', 'side project'],
+  },
+  {
+    id: 'pf_2',
+    title: 'Op-ed: Why lunch periods matter',
+    kind: 'writing',
+    description: 'A published opinion piece that changed the school’s schedule policy.',
+    tags: ['journalism', 'writing'],
   },
 ]
 

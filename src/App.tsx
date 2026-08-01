@@ -21,6 +21,16 @@ import { Journal } from '#/pages/analytics/Journal'
 import { Habits } from '#/pages/analytics/Habits'
 import { BrainDump } from '#/pages/analytics/BrainDump'
 import { Resources } from '#/pages/analytics/Resources'
+import { CollegeLayout } from '#/pages/college/CollegeLayout'
+import { Applications } from '#/pages/college/Applications'
+import { CollegeMatch } from '#/pages/college/CollegeMatch'
+import { Scholarships } from '#/pages/college/Scholarships'
+import { Activities } from '#/pages/college/Activities'
+import { StoryVault } from '#/pages/college/StoryVault'
+import { GrowthTimeline } from '#/pages/college/GrowthTimeline'
+import { InterviewCoach } from '#/pages/college/InterviewCoach'
+import { Resume } from '#/pages/college/Resume'
+import { Portfolio } from '#/pages/Portfolio'
 import { Placeholder } from '#/pages/Placeholder'
 import { previews } from '#/pages/previews'
 
@@ -34,6 +44,8 @@ const BUILT = new Set([
   '/notes',
   '/study',
   '/analytics',
+  '/college',
+  '/portfolio',
 ])
 const placeholderRoutes = Object.entries(previews)
   .filter(([path]) => !BUILT.has(path))
@@ -78,6 +90,21 @@ const router = createBrowserRouter([
           { path: 'resources', element: <Resources /> },
         ],
       },
+      {
+        path: 'college',
+        element: <CollegeLayout />,
+        children: [
+          { index: true, element: <Applications /> },
+          { path: 'match', element: <CollegeMatch /> },
+          { path: 'scholarships', element: <Scholarships /> },
+          { path: 'activities', element: <Activities /> },
+          { path: 'stories', element: <StoryVault /> },
+          { path: 'growth', element: <GrowthTimeline /> },
+          { path: 'interview', element: <InterviewCoach /> },
+          { path: 'resume', element: <Resume /> },
+        ],
+      },
+      { path: 'portfolio', element: <Portfolio /> },
       ...placeholderRoutes,
       {
         path: '*',
