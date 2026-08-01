@@ -25,17 +25,33 @@ export const anthropicProvider: AiProvider = {
   async respond(input: string, db: Db): Promise<AiReply> {
     const endpoint = import.meta.env.VITE_ASTRA_AI_ENDPOINT as string | undefined
     if (!endpoint) {
-      throw new Error(
-        'Anthropic provider needs VITE_ASTRA_AI_ENDPOINT pointing at a server that holds the API key.',
-      )
+      // No backend wired up — quietly use the built-in mentor.
+      return localMentorReply(input, db)
     }
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ system: contextSummary(db), message: input }),
-    })
-    if (!res.ok) throw new Error(`AI endpoint error ${res.status}`)
-    return (await res.json()) as AiReply
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ system: contextSummary(db), message: input }),
+      })
+      if (!res.ok) throw new Error(`AI endpoint error ${res.status}`)
+      const reply = (await res.json()) as Partial<AiReply>
+      if (!reply || typeof reply.text !== 'string' || !reply.text.trim()) {
+        throw new Error('AI endpoint returned no text')
+      }
+      // Blend Claude's prose with the local engine's structured cards (grade
+      // math, study plans, priority lists) so the reply is both smart and rich.
+      const local = localMentorReply(input, db)
+      return {
+        text: reply.text,
+        cards: reply.cards ?? local.cards,
+        suggestions: reply.suggestions ?? local.suggestions,
+      }
+    } catch {
+      // Any server/network hiccup → fall back to the offline mentor so the
+      // assistant always answers instead of erroring.
+      return localMentorReply(input, db)
+    }
   },
 }
 

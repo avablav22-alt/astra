@@ -22,7 +22,9 @@ with every AI/heuristic feature behind a seam ready for the Anthropic API.
 | Icons      | lucide-react                                    |
 | Variants   | class-variance-authority                        |
 | Type       | Inter (Google Fonts)                            |
-| Planned    | Supabase (auth + Postgres), Anthropic API (AI)  |
+| AI         | Anthropic API via `api/ai.ts` (Vercel, key server-side) |
+| Hosting    | Vercel (SPA + serverless `/api/ai`)             |
+| Planned    | Supabase (auth + Postgres) for cross-device sync |
 
 ## Running it
 
@@ -36,6 +38,34 @@ npm run build      # type-check + production build
 npm run preview    # serve the production build
 npm run typecheck  # tsc --noEmit
 ```
+
+## Deploy it (turn on the real AI)
+
+Astra runs perfectly with **no setup** — the built-in offline mentor always
+answers. To switch on real Claude, deploy to [Vercel](https://vercel.com) and
+give it your Anthropic key. It's five clicks:
+
+1. Push this repo to GitHub (already done if you're reading this there).
+2. At **vercel.com** → **Add New… → Project** → import this repo. Framework
+   preset **Vite** is detected automatically. Click **Deploy**.
+3. In the project, open **Settings → Environment Variables** and add one secret:
+
+   | Name | Value |
+   | --- | --- |
+   | `ANTHROPIC_API_KEY` | your key from [console.anthropic.com](https://console.anthropic.com) (starts with `sk-ant-`) |
+
+   *(Optional)* add `ANTHROPIC_MODEL` = `claude-sonnet-5` to use a cheaper model
+   than the default `claude-opus-5`.
+4. **Redeploy** (Deployments → ⋯ → Redeploy) so the key takes effect.
+5. Open your `*.vercel.app` URL. Ask Astra anything — you're talking to Claude.
+
+> 🔑 **Your key is a password.** It goes **only** in that Vercel box — never in
+> the code, never in a file you commit, never pasted into a chat. Only Astra's
+> server (`api/ai.ts`) ever reads it; the browser never sees it. If a key is
+> ever exposed, revoke it at console.anthropic.com and make a new one.
+
+If the key is missing or the AI service hiccups, Astra silently falls back to
+the offline mentor — it never shows an error to the student.
 
 ## Design system
 
@@ -117,11 +147,15 @@ to-do list — beside its prose. The engine is pluggable behind one interface
   "I have 3 hours" → a plan; "I'm overwhelmed" → reassurance + priorities; "what
   do I need on my Calc final to keep a B+?" → `neededOnFinal` math. No key, no
   network — it always works.
-- **`anthropicProvider`** implements the same interface against a server route
-  (`VITE_ASTRA_AI_ENDPOINT`) that holds the API key — the key must never reach
-  the browser. `contextSummary(db)` is the system brief it would send. When that
-  env var is set, `getProvider()` selects it automatically; otherwise the local
-  mentor stays the default.
+- **`anthropicProvider`** calls real Claude through a server route
+  (`VITE_ASTRA_AI_ENDPOINT` → `/api/ai`) that holds the API key — the key never
+  reaches the browser. `contextSummary(db)` is the system brief it sends. In
+  production (`.env.production`) that env var is set, so `getProvider()` selects
+  it automatically; locally, the offline mentor stays the default. Claude's
+  prose is merged with the local engine's structured cards, and any
+  network/server error falls back to the local mentor — the assistant always
+  answers. The server side is **`api/ai.ts`** (a Vercel serverless function
+  using the `@anthropic-ai/sdk`, default model `claude-opus-5`).
 
 The conversation lives in its own persisted store (`chatStore`), shared by the
 full **/ai** page and the global **Ask Astra** dock.
