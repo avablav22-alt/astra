@@ -15,18 +15,23 @@ import type {
   AssignmentStatus,
   CalendarEvent,
   Class,
+  Flashcard,
+  FlashcardDeck,
   GradeCategory,
   GradeItem,
+  Note,
   Student,
 } from './types'
 import {
   assignments as seedAssignments,
   classes as seedClasses,
+  decks as seedDecks,
   events as seedEvents,
   gpaHistory as seedGpaHistory,
   gradeCategories as seedCategories,
   gradeItems as seedGradeItems,
   insight as seedInsight,
+  notes as seedNotes,
   student as seedStudent,
 } from './mock'
 
@@ -38,6 +43,8 @@ export interface Db {
   gradeItems: GradeItem[]
   assignments: Assignment[]
   events: CalendarEvent[]
+  notes: Note[]
+  decks: FlashcardDeck[]
 }
 
 const KEY = 'astra-db-v1'
@@ -50,6 +57,8 @@ function seed(): Db {
     gradeItems: seedGradeItems,
     assignments: seedAssignments,
     events: seedEvents,
+    notes: seedNotes,
+    decks: seedDecks,
   }
 }
 
@@ -253,6 +262,84 @@ export const actions = {
   clearStudyBlocks() {
     set({ ...state, events: state.events.filter((e) => e.kind !== 'study') })
   },
+
+  addNote(n: Omit<Note, 'id'>): Note {
+    const created = { ...n, id: uid('note') }
+    set({ ...state, notes: [created, ...state.notes] })
+    return created
+  },
+  updateNote(id: string, patch: Partial<Note>) {
+    set({
+      ...state,
+      notes: state.notes.map((n) =>
+        n.id === id ? { ...n, ...patch, updatedAt: new Date().toISOString() } : n,
+      ),
+    })
+  },
+  removeNote(id: string) {
+    set({ ...state, notes: state.notes.filter((n) => n.id !== id) })
+  },
+
+  addDeck(d: Omit<FlashcardDeck, 'id'>): FlashcardDeck {
+    const created = { ...d, id: uid('deck') }
+    set({ ...state, decks: [created, ...state.decks] })
+    return created
+  },
+  updateDeck(id: string, patch: Partial<FlashcardDeck>) {
+    set({
+      ...state,
+      decks: state.decks.map((d) => (d.id === id ? { ...d, ...patch } : d)),
+    })
+  },
+  removeDeck(id: string) {
+    set({ ...state, decks: state.decks.filter((d) => d.id !== id) })
+  },
+  /** Record a spaced-repetition review outcome for one card (SM-2-lite). */
+  reviewCard(deckId: string, cardId: string, grade: 'again' | 'good' | 'easy') {
+    set({
+      ...state,
+      decks: state.decks.map((d) =>
+        d.id !== deckId
+          ? d
+          : {
+              ...d,
+              cards: d.cards.map((c) =>
+                c.id === cardId ? scheduleCard(c, grade) : c,
+              ),
+            },
+      ),
+    })
+  },
+}
+
+/** SM-2-lite: adjust ease + interval and set the next due date. */
+function scheduleCard(
+  card: Flashcard,
+  grade: 'again' | 'good' | 'easy',
+): Flashcard {
+  let { ease, intervalDays, reps } = card
+  if (grade === 'again') {
+    ease = Math.max(1.3, ease - 0.2)
+    intervalDays = 0 // relearn today
+    reps = 0
+  } else {
+    ease = grade === 'easy' ? ease + 0.15 : ease
+    reps += 1
+    if (reps === 1) intervalDays = 1
+    else if (reps === 2) intervalDays = 3
+    else intervalDays = Math.round(intervalDays * ease)
+    if (grade === 'easy') intervalDays = Math.round(intervalDays * 1.3)
+  }
+  const due = new Date()
+  due.setHours(8, 0, 0, 0)
+  due.setDate(due.getDate() + intervalDays)
+  return { ...card, ease, intervalDays, reps, due: due.toISOString() }
+}
+
+/** Cards in a deck that are due now (for a study session). */
+export function dueCards(deck: FlashcardDeck): Flashcard[] {
+  const now = Date.now()
+  return deck.cards.filter((c) => new Date(c.due).getTime() <= now)
 }
 
 /* ---------------------------------------------------------------------------

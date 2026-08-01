@@ -3,8 +3,10 @@ import type {
   AiInsight,
   CalendarEvent,
   Class,
+  FlashcardDeck,
   GradeCategory,
   GradeItem,
+  Note,
   Student,
   Weekday,
 } from './types'
@@ -374,6 +376,75 @@ export const gpaHistory: { label: string; weighted: number; unweighted: number }
 /* ---------------------------------------------------------------------------
    The single AI insight shown on the dashboard — the "here's what matters" line.
 --------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------------
+   Notes
+--------------------------------------------------------------------------- */
+export const notes: Note[] = [
+  {
+    id: 'note_1',
+    classId: 'cls_bio',
+    title: 'Enzyme Kinetics',
+    updatedAt: at(-1, 16),
+    pinned: true,
+    body: `Enzymes are biological catalysts that lower activation energy.
+Active site: the region where the substrate binds.
+Substrate: the reactant an enzyme acts on.
+Km: the substrate concentration at half of Vmax; a measure of affinity.
+Vmax: the maximum reaction rate when the enzyme is saturated.
+Competitive inhibition: inhibitor competes for the active site; raises Km, Vmax unchanged.
+Noncompetitive inhibition: inhibitor binds elsewhere; lowers Vmax, Km unchanged.
+Temperature and pH affect enzyme activity by changing protein shape (denaturation).`,
+  },
+  {
+    id: 'note_2',
+    classId: 'cls_apush',
+    title: 'The Progressive Era',
+    updatedAt: at(-2, 11),
+    body: `The Progressive Era (1896-1917) was a period of social activism and reform.
+Muckrakers: journalists who exposed corruption (Upton Sinclair, Ida Tarbell).
+16th Amendment: established the federal income tax.
+17th Amendment: direct election of senators.
+18th Amendment: prohibition of alcohol.
+19th Amendment: women's suffrage.
+Trust-busting: breaking up monopolies under the Sherman Antitrust Act.`,
+  },
+  {
+    id: 'note_3',
+    classId: undefined,
+    title: 'Quick capture',
+    updatedAt: at(0, 9),
+    body: `Ask Sra. Rivera about the essay rubric.
+Study group Thursday 6pm.`,
+  },
+]
+
+/* ---------------------------------------------------------------------------
+   Flashcard decks
+--------------------------------------------------------------------------- */
+export const decks: FlashcardDeck[] = [
+  {
+    id: 'deck_1',
+    classId: 'cls_bio',
+    title: 'Bio · Enzyme Kinetics',
+    createdAt: at(-1, 16),
+    cards: [
+      ['What does an enzyme do to activation energy?', 'Lowers it — enzymes are catalysts.'],
+      ['What is Km?', 'The substrate concentration at half of Vmax (affinity measure).'],
+      ['Competitive inhibition affects Km and Vmax how?', 'Raises Km; Vmax unchanged.'],
+      ['Noncompetitive inhibition affects Km and Vmax how?', 'Lowers Vmax; Km unchanged.'],
+      ['What is the active site?', 'The region of an enzyme where the substrate binds.'],
+    ].map(([front, back], i) => ({
+      id: `fc_${i}`,
+      front,
+      back,
+      ease: 2.5,
+      intervalDays: 0,
+      due: at(0, 8),
+      reps: 0,
+    })),
+  },
+]
+
 export const insight: AiInsight = {
   id: 'ai_1',
   tone: 'focus',

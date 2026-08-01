@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, GraduationCap, Plus, Sparkles } from 'lucide-react'
+import { BookOpen, FileUp, GraduationCap, Plus, Sparkles } from 'lucide-react'
 import {
   actions,
   classLetter,
@@ -14,6 +14,7 @@ import { Badge } from '#/components/ui/Badge'
 import { Button } from '#/components/ui/Button'
 import { ProgressRing } from '#/components/ui/ProgressRing'
 import { ClassDialog } from '#/components/classes/ClassDialog'
+import { SyllabusDialog } from '#/components/classes/SyllabusDialog'
 import { colorTint, colorVar } from '#/lib/utils'
 
 const WEEK: Weekday[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
@@ -23,6 +24,7 @@ export function Classes() {
   const { classes } = data
   const gpa = computeGpa(data)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [syllabusOpen, setSyllabusOpen] = useState(false)
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 lg:px-8 lg:py-8">
@@ -51,6 +53,10 @@ export function Classes() {
               </div>
             </div>
           </div>
+          <Button variant="soft" onClick={() => setSyllabusOpen(true)}>
+            <FileUp className="h-4 w-4" />
+            Import syllabus
+          </Button>
           <Button variant="primary" onClick={() => setDialogOpen(true)}>
             <Plus className="h-4 w-4" />
             Add class
@@ -138,8 +144,16 @@ export function Classes() {
               <Plus className="h-5 w-5" />
             </span>
             <span className="text-sm font-medium">Add a class</span>
-            <span className="flex items-center gap-1 text-xs text-subtle">
-              <Sparkles className="h-3 w-3" /> or upload a syllabus (Phase 5)
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                e.stopPropagation()
+                setSyllabusOpen(true)
+              }}
+              className="flex items-center gap-1 text-xs text-accent hover:underline"
+            >
+              <Sparkles className="h-3 w-3" /> or import a syllabus
             </span>
           </span>
         </button>
@@ -152,6 +166,10 @@ export function Classes() {
           actions.addClass(payload)
           setDialogOpen(false)
         }}
+      />
+      <SyllabusDialog
+        open={syllabusOpen}
+        onClose={() => setSyllabusOpen(false)}
       />
     </div>
   )

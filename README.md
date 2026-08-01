@@ -8,8 +8,9 @@ stressed and _more_ supported.
 This repository is the web client. It is being built in phases (see
 [Roadmap](#roadmap)). **Live now:** the app shell + design system + dashboard
 (P1), Classes + the flagship Grade Calculator + GPA tracker (P2), Assignments +
-Calendar + the AI Planner (P3), and the AI Tutor/mentor (P4) — all on a
-local-persistence data layer that swaps to Supabase later without UI changes.
+Calendar + the AI Planner (P3), the AI Tutor/mentor (P4), and the Syllabus
+Parser + Notes + Study Mode + Study Methods (P5) — all on a local-persistence
+data layer that swaps to Supabase later without UI changes.
 
 ## Stack
 
@@ -67,14 +68,16 @@ src/
 │   ├── assignments/AssignmentDialog
 │   ├── calendar/   MonthView · WeekView · PlannerDialog
 │   ├── ai/         ChatThread · Composer
+│   ├── study/      FocusTimer · FlashcardSession · StudyMaterialsDialog
 │   └── ui/         Card · Button · Badge · Input · Dialog · ProgressRing · TrendChart
 ├── ai/           types · context · localMentor · provider · chatStore · MessageCards
+├── study/        generate (notes → materials) · syllabus (parser) · methods
 ├── data/
 │   ├── types.ts  domain model (mirrors the eventual Supabase schema)
 │   ├── mock.ts   realistic seed data, anchored to "now"
 │   └── store.ts  reactive persistent store: useData()/useDb() · actions · selectors
 ├── lib/          nav · theme · format · calendar · utils(cn, colorVar)
-├── pages/        Dashboard · Classes · ClassDetail · Grades · Assignments · Calendar · AI · Placeholder
+├── pages/        Dashboard · Classes · ClassDetail · Grades · Assignments · Calendar · AI · Notes · Study · Placeholder
 ├── App.tsx       router
 ├── main.tsx      entry
 └── styles.css    design tokens + component layer
@@ -123,6 +126,15 @@ to-do list — beside its prose. The engine is pluggable behind one interface
 The conversation lives in its own persisted store (`chatStore`), shared by the
 full **/ai** page and the global **Ask Astra** dock.
 
+**The study loop** (`src/study/`) is also heuristic-and-offline, with the same
+"upgrade to Anthropic later" seam. `generate.ts` mines "Term: definition" and
+"X is Y" patterns to turn any note into flashcards, a summary, a vocab list, and
+quiz questions; saved decks feed a spaced-repetition session (SM-2-lite
+scheduling in the store's `reviewCard`) alongside a Forest-style Pomodoro timer
+and a study-methods library. `syllabus.ts` parses pasted syllabus text into a
+class + weighted categories + dated items, shown on a review screen before the
+class is created.
+
 ## The dashboard
 
 The dashboard answers one question — _"here's what matters most today"_:
@@ -141,7 +153,7 @@ Built in phases, each working before the next begins:
 2. **Classes + Grade Calculator + GPA tracker** ← _live (local persistence; Supabase later)_
 3. **Assignments + Calendar + AI Planner** ← _live_
 4. **AI Assistant / Tutor with full app context** ← _live (local mentor; Anthropic-ready)_
-5. Syllabus Parser + Notes + Study Mode + Study Methods
+5. **Syllabus Parser + Notes + Study Mode + Study Methods** ← _live_
 6. Reading Mode, Essay Studio, Research Assistant, Knowledge Graph, OCR
 7. Journal, Habits, Brain Dump, Resource Library, Analytics, Gamification
 8. College OS (Command Center, Story Vault, Activities, Resume, Portfolio, …)

@@ -100,3 +100,32 @@ export interface AiInsight {
   body: string
   action?: string
 }
+
+/** A note, optionally tied to a class. "Generate study materials" reads body. */
+export interface Note {
+  id: ID
+  classId?: ID
+  title: string
+  body: string
+  updatedAt: string // ISO
+  pinned?: boolean
+}
+
+/** A spaced-repetition flashcard (SM-2-lite scheduling). */
+export interface Flashcard {
+  id: ID
+  front: string
+  back: string
+  ease: number // ease factor, starts 2.5
+  intervalDays: number // current interval
+  due: string // ISO — when it's next due
+  reps: number
+}
+
+export interface FlashcardDeck {
+  id: ID
+  classId?: ID
+  title: string
+  createdAt: string
+  cards: Flashcard[]
+}
