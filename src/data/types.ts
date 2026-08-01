@@ -1,0 +1,88 @@
+/**
+ * ASTRA domain model.
+ *
+ * These types mirror the eventual Supabase schema (classes, grade_categories,
+ * grades, assignments, events, …). Phase 1 fulfils them with an in-memory mock
+ * store; later phases swap the store implementation for Supabase without the UI
+ * changing. Keep these the single source of truth for shapes.
+ */
+
+export type ID = string
+
+export type Term = 'Fall' | 'Spring' | 'Summer' | 'Winter'
+
+export interface Student {
+  id: ID
+  name: string
+  school: string
+  gradeYear: number // 9–12 for HS, 13–16 for college
+  gradeLabel: string // e.g. "11th grade"
+  avatarInitials: string
+  gpaGoal: number
+  streakDays: number
+  level: number
+  xp: number
+  xpToNext: number
+}
+
+/** A course the student is taking. */
+export interface Class {
+  id: ID
+  name: string
+  code: string // e.g. "APUSH", "CALC BC"
+  teacher: string
+  room?: string
+  colorIndex: number // 1–6, maps to --chart-N
+  credits: number
+  isAP: boolean
+  currentGrade: number // 0–100 percentage
+  letter: string // A, A-, B+, …
+  trend: number // change vs last snapshot, in percentage points
+  meetingDays: Weekday[]
+  period?: string
+}
+
+export type Weekday = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun'
+
+/** Weighted grade category within a class (Tests 40%, HW 20%, …). */
+export interface GradeCategory {
+  id: ID
+  classId: ID
+  name: string
+  weight: number // 0–100, categories within a class sum to 100
+}
+
+export type AssignmentStatus = 'todo' | 'in_progress' | 'done' | 'graded'
+
+export interface Assignment {
+  id: ID
+  classId: ID
+  title: string
+  categoryId?: ID
+  dueDate: string // ISO
+  status: AssignmentStatus
+  estMinutes: number // effort estimate
+  pointsPossible?: number
+  pointsEarned?: number // present once graded
+  weightHint?: 'low' | 'medium' | 'high' // impact on grade
+}
+
+export type EventKind = 'class' | 'assignment' | 'test' | 'study' | 'personal'
+
+export interface CalendarEvent {
+  id: ID
+  title: string
+  kind: EventKind
+  classId?: ID
+  start: string // ISO
+  end: string // ISO
+  location?: string
+}
+
+export interface AiInsight {
+  id: ID
+  tone: 'focus' | 'celebrate' | 'nudge' | 'plan'
+  headline: string
+  body: string
+  action?: string
+}
