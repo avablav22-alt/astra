@@ -70,7 +70,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
                         strokeWidth={2}
                       />
                       <span className="flex-1 truncate">{item.label}</span>
-                      {item.phase > 1 && (
+                      {!item.built && (
                         <span className="rounded-md bg-muted px-1.5 py-0.5 text-[9px] font-semibold text-subtle">
                           P{item.phase}
                         </span>

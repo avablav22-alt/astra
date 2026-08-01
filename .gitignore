@@ -11,3 +11,6 @@ dist-ssr
 .vinxi
 __unconfig*
 .data
+
+# TypeScript incremental build info
+*.tsbuildinfo

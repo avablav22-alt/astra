@@ -6,8 +6,9 @@ for a student to replace 10–15 separate apps with Astra while feeling _less_
 stressed and _more_ supported.
 
 This repository is the web client. It is being built in phases (see
-[Roadmap](#roadmap)); **Phase 1 — the app shell, design system, and dashboard —
-is live.**
+[Roadmap](#roadmap)). **Live now: Phase 1** (app shell, design system,
+dashboard) and **Phase 2** (Classes, the flagship Grade Calculator, and the GPA
+tracker — with local persistence).
 
 ## Stack
 
@@ -61,23 +62,37 @@ inline script in `index.html` (no flash) and toggled via `src/lib/theme.ts`.
 src/
 ├── components/
 │   ├── layout/   AppLayout · Sidebar · TopBar · StatusBar · AiDock
-│   └── ui/       Card · Button · Badge · ProgressRing · TrendChart
+│   ├── classes/  ClassDialog · GradeItemDialog · FinalCalculator
+│   └── ui/       Card · Button · Badge · Input · Dialog · ProgressRing · TrendChart
 ├── data/
 │   ├── types.ts  domain model (mirrors the eventual Supabase schema)
-│   ├── mock.ts   realistic demo data, anchored to "now"
-│   └── store.ts  useData() + pure selectors (priority score, GPA, grade math)
-├── lib/          nav · theme · format · utils(cn)
-├── pages/        Dashboard (built) · Placeholder + previews (roadmap stubs)
+│   ├── mock.ts   realistic seed data, anchored to "now"
+│   └── store.ts  reactive persistent store: useData()/useDb() · actions · selectors
+├── lib/          nav · theme · format · utils(cn, colorVar)
+├── pages/        Dashboard · Classes · ClassDetail · Grades · Placeholder + previews
 ├── App.tsx       router
 ├── main.tsx      entry
 └── styles.css    design tokens + component layer
 ```
 
-**The data seam.** Every screen reads through `useData()` and the pure
-selectors in `src/data/store.ts`. Today they return an in-memory mock; when
-Supabase lands, that one module starts returning live rows with the same shapes
-and no screen changes. Selectors (priority scoring, weighted/unweighted GPA,
-percent→letter) are pure so they can move to the server or be memoized freely.
+**The data seam.** Every screen reads through `useData()` / `useDb()` and
+mutates through `actions.*` in `src/data/store.ts`. Today it's a small reactive
+store (`useSyncExternalStore`) persisted to `localStorage`; when Supabase lands,
+that one module starts returning live rows with the same shapes and no screen
+changes. Selectors are pure so they can move to the server or be memoized.
+
+**Grades are derived, never stored.** A `Class` holds no grade — its percentage
+and letter are computed from `GradeItem` entries and category weights
+(`classPercent`, `classLetter`). A category's average is `sum(earned) /
+sum(possible)`; the class grade is the weight-normalized blend of the categories
+that have entries. This makes the **Grade Calculator** (per-class breakdown with
+editable weights, add/edit/delete grades) and the **"what do I need on the
+final?"** solver (`neededOnFinal`) real, live math rather than static numbers.
+
+> Only the student's own data (classes, categories, grades, profile) persists.
+> The demo "feed" on the dashboard (today's schedule, sample assignments) stays
+> anchored to the current date so the app always looks live. Clear it anytime
+> with `localStorage.removeItem('astra-db-v1')` (or `actions.reset()`).
 
 ## The dashboard
 
@@ -94,7 +109,7 @@ The dashboard answers one question — _"here's what matters most today"_:
 Built in phases, each working before the next begins:
 
 1. **App shell + design system + dashboard** ← _live_
-2. Classes + Grade Calculator + GPA tracker (Supabase persistence)
+2. **Classes + Grade Calculator + GPA tracker** ← _live (local persistence; Supabase later)_
 3. Assignments + Calendar + AI Planner
 4. AI Assistant / Tutor with full app context (Anthropic API)
 5. Syllabus Parser + Notes + Study Mode + Study Methods

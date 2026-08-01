@@ -1,53 +1,262 @@
 /**
  * The data access layer.
  *
- * Everything the UI needs comes through `useData()` and the pure selectors
- * below. Today it returns the in-memory mock; in a later phase the same shape
- * is served from Supabase (React Query + row-level security) and no screen has
- * to change. Selectors are deliberately pure so they can move to the server or
- * be memoized freely.
+ * A small reactive store backed by localStorage. Components read through
+ * `useData()` / `useDb()` and mutate through the exported actions; every change
+ * persists and re-renders subscribers. The *shape* is what a Supabase-backed
+ * version will return later, so screens won't change when the backend does.
+ *
+ * Grades are never stored on a Class — they are *derived* from grade entries
+ * and category weights by the pure selectors at the bottom of this file.
  */
-import type { Assignment, Class } from './types'
+import { useSyncExternalStore } from 'react'
+import type {
+  Assignment,
+  Class,
+  GradeCategory,
+  GradeItem,
+  Student,
+} from './types'
 import {
-  assignments as mockAssignments,
-  classes as mockClasses,
-  events as mockEvents,
-  gpaHistory as mockGpaHistory,
-  gradeCategories as mockGradeCategories,
-  insight as mockInsight,
-  student as mockStudent,
+  assignments as seedAssignments,
+  classes as seedClasses,
+  events as seedEvents,
+  gpaHistory as seedGpaHistory,
+  gradeCategories as seedCategories,
+  gradeItems as seedGradeItems,
+  insight as seedInsight,
+  student as seedStudent,
 } from './mock'
 
-export function useData() {
-  // A thin hook so components read from one place. When Supabase lands this
-  // becomes a set of queries with the same return shape.
+/* The persisted slice — the student's own data. */
+export interface Db {
+  student: Student
+  classes: Class[]
+  gradeCategories: GradeCategory[]
+  gradeItems: GradeItem[]
+}
+
+const KEY = 'astra-db-v1'
+
+function seed(): Db {
   return {
-    student: mockStudent,
-    classes: mockClasses,
-    gradeCategories: mockGradeCategories,
-    assignments: mockAssignments,
-    events: mockEvents,
-    gpaHistory: mockGpaHistory,
-    insight: mockInsight,
+    student: seedStudent,
+    classes: seedClasses,
+    gradeCategories: seedCategories,
+    gradeItems: seedGradeItems,
   }
 }
 
+function load(): Db {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return seed()
+    const parsed = JSON.parse(raw) as Partial<Db>
+    // Shallow-merge onto a fresh seed so new fields survive older saves.
+    return { ...seed(), ...parsed }
+  } catch {
+    return seed()
+  }
+}
+
+let state: Db = load()
+const listeners = new Set<() => void>()
+
+function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  } catch {
+    /* private mode / quota — keep working in-memory */
+  }
+}
+
+function set(next: Db) {
+  state = next
+  persist()
+  listeners.forEach((l) => l())
+}
+
+function subscribe(cb: () => void) {
+  listeners.add(cb)
+  return () => listeners.delete(cb)
+}
+
+/** A tiny id generator (crypto when available, timestamp fallback). */
+export function uid(prefix = 'id'): string {
+  const rnd =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10)
+  return `${prefix}_${rnd}`
+}
+
+/* ---------------------------------------------------------------------------
+   Hooks
+--------------------------------------------------------------------------- */
+
+/** Subscribe to the persisted DB. */
+export function useDb(): Db {
+  return useSyncExternalStore(subscribe, () => state, () => state)
+}
+
+/** The full data view the UI reads from: persisted DB + the (demo) feed that
+ *  stays anchored to "now". Later phases persist the feed too. */
+export function useData() {
+  const db = useDb()
+  return {
+    ...db,
+    assignments: seedAssignments,
+    events: seedEvents,
+    gpaHistory: seedGpaHistory,
+    insight: seedInsight,
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Actions — the only way state changes.
+--------------------------------------------------------------------------- */
+export const actions = {
+  reset() {
+    localStorage.removeItem(KEY)
+    set(seed())
+  },
+
+  updateStudent(patch: Partial<Student>) {
+    set({ ...state, student: { ...state.student, ...patch } })
+  },
+
+  addClass(cls: Omit<Class, 'id'>): Class {
+    const created: Class = { ...cls, id: uid('cls') }
+    set({ ...state, classes: [...state.classes, created] })
+    return created
+  },
+  updateClass(id: string, patch: Partial<Class>) {
+    set({
+      ...state,
+      classes: state.classes.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    })
+  },
+  removeClass(id: string) {
+    set({
+      ...state,
+      classes: state.classes.filter((c) => c.id !== id),
+      gradeCategories: state.gradeCategories.filter((g) => g.classId !== id),
+      gradeItems: state.gradeItems.filter((g) => g.classId !== id),
+    })
+  },
+
+  addCategory(cat: Omit<GradeCategory, 'id'>): GradeCategory {
+    const created = { ...cat, id: uid('gc') }
+    set({ ...state, gradeCategories: [...state.gradeCategories, created] })
+    return created
+  },
+  updateCategory(id: string, patch: Partial<GradeCategory>) {
+    set({
+      ...state,
+      gradeCategories: state.gradeCategories.map((g) =>
+        g.id === id ? { ...g, ...patch } : g,
+      ),
+    })
+  },
+  removeCategory(id: string) {
+    set({
+      ...state,
+      gradeCategories: state.gradeCategories.filter((g) => g.id !== id),
+      gradeItems: state.gradeItems.filter((g) => g.categoryId !== id),
+    })
+  },
+
+  addGradeItem(gitem: Omit<GradeItem, 'id'>): GradeItem {
+    const created = { ...gitem, id: uid('gi') }
+    set({ ...state, gradeItems: [...state.gradeItems, created] })
+    return created
+  },
+  updateGradeItem(id: string, patch: Partial<GradeItem>) {
+    set({
+      ...state,
+      gradeItems: state.gradeItems.map((g) =>
+        g.id === id ? { ...g, ...patch } : g,
+      ),
+    })
+  },
+  removeGradeItem(id: string) {
+    set({
+      ...state,
+      gradeItems: state.gradeItems.filter((g) => g.id !== id),
+    })
+  },
+}
+
+/* ---------------------------------------------------------------------------
+   Pure selectors
+--------------------------------------------------------------------------- */
 export function classById(classes: Class[], id?: string): Class | undefined {
   return classes.find((c) => c.id === id)
 }
 
+export function categoriesForClass(
+  categories: GradeCategory[],
+  classId: string,
+): GradeCategory[] {
+  return categories.filter((c) => c.classId === classId)
+}
+
+export function itemsForCategory(
+  items: GradeItem[],
+  categoryId: string,
+): GradeItem[] {
+  return items.filter((i) => i.categoryId === categoryId)
+}
+
+/** Category average as a percentage, or null when it has no entries. */
+export function categoryAverage(items: GradeItem[]): number | null {
+  const real = items
+  if (real.length === 0) return null
+  const earned = real.reduce((s, i) => s + i.earned, 0)
+  const possible = real.reduce((s, i) => s + i.possible, 0)
+  if (possible === 0) return null
+  return (earned / possible) * 100
+}
+
+/** A class's overall grade percentage. Categories without entries are dropped
+ *  and the remaining weights renormalized — matching how gradebooks behave. */
+export function classPercent(
+  db: Pick<Db, 'gradeCategories' | 'gradeItems'>,
+  classId: string,
+): number | null {
+  const cats = categoriesForClass(db.gradeCategories, classId)
+  let weighted = 0
+  let weightSum = 0
+  for (const cat of cats) {
+    const avg = categoryAverage(itemsForCategory(db.gradeItems, cat.id))
+    if (avg == null) continue
+    weighted += avg * cat.weight
+    weightSum += cat.weight
+  }
+  if (weightSum === 0) return null
+  return weighted / weightSum
+}
+
+export function classLetter(
+  db: Pick<Db, 'gradeCategories' | 'gradeItems'>,
+  classId: string,
+): string {
+  const p = classPercent(db, classId)
+  return p == null ? '—' : percentToLetter(p)
+}
+
 /* ---------------------------------------------------------------------------
    Priority scoring — the ranking behind "here's what matters most today".
-   Combines urgency (due date), grade impact (category weight hint), and effort.
-   Higher score = do it sooner. Returns 0–100.
 --------------------------------------------------------------------------- */
-export function priorityScore(a: Assignment, classes: Class[]): number {
+export function priorityScore(
+  a: Assignment,
+  db: Pick<Db, 'classes' | 'gradeCategories' | 'gradeItems'>,
+): number {
   if (a.status === 'done' || a.status === 'graded') return 0
 
   const hoursUntilDue =
     (new Date(a.dueDate).getTime() - Date.now()) / (1000 * 60 * 60)
 
-  // Urgency: steep as the deadline approaches, gentle past a week out.
   let urgency: number
   if (hoursUntilDue <= 0) urgency = 100
   else if (hoursUntilDue <= 24) urgency = 95
@@ -59,11 +268,10 @@ export function priorityScore(a: Assignment, classes: Class[]): number {
   const impactMap = { low: 12, medium: 26, high: 40 } as const
   const impact = impactMap[a.weightHint ?? 'medium']
 
-  // A class you're closer to slipping a letter grade in earns a nudge.
-  const cls = classById(classes, a.classId)
-  const fragility = cls ? Math.max(0, 12 - (cls.currentGrade % 10)) : 0
+  // A class hovering just above a letter boundary earns a nudge.
+  const pct = classPercent(db, a.classId)
+  const fragility = pct == null ? 0 : Math.max(0, 12 - (pct % 10))
 
-  // Effort: bigger tasks deserve an earlier start (spread-out weighting).
   const effort = Math.min(12, a.estMinutes / 12)
 
   return Math.round(
@@ -73,18 +281,18 @@ export function priorityScore(a: Assignment, classes: Class[]): number {
 
 export function rankedAssignments(
   assignments: Assignment[],
-  classes: Class[],
+  db: Pick<Db, 'classes' | 'gradeCategories' | 'gradeItems'>,
 ): Array<Assignment & { score: number }> {
   return assignments
     .filter((a) => a.status !== 'done' && a.status !== 'graded')
-    .map((a) => ({ ...a, score: priorityScore(a, classes) }))
+    .map((a) => ({ ...a, score: priorityScore(a, db) }))
     .sort((a, b) => b.score - a.score)
 }
 
 /* ---------------------------------------------------------------------------
    GPA — weighted (AP/Honors bump) and unweighted 4.0 scale.
 --------------------------------------------------------------------------- */
-function gradePoints(letter: string): number {
+export function gradePoints(letter: string): number {
   const table: Record<string, number> = {
     'A+': 4.0,
     A: 4.0,
@@ -95,22 +303,22 @@ function gradePoints(letter: string): number {
     'C+': 2.3,
     C: 2.0,
     'C-': 1.7,
+    'D+': 1.3,
     D: 1.0,
+    'D-': 0.7,
     F: 0,
   }
   return table[letter] ?? 0
 }
 
-export function computeGpa(classes: Class[]): {
-  weighted: number
-  unweighted: number
-} {
-  if (classes.length === 0) return { weighted: 0, unweighted: 0 }
+export function computeGpa(db: Db): { weighted: number; unweighted: number } {
+  const graded = db.classes.filter((c) => classPercent(db, c.id) != null)
+  if (graded.length === 0) return { weighted: 0, unweighted: 0 }
   let w = 0
   let u = 0
   let credits = 0
-  for (const c of classes) {
-    const base = gradePoints(c.letter)
+  for (const c of graded) {
+    const base = gradePoints(classLetter(db, c.id))
     const bump = c.isAP ? 1.0 : 0 // AP/IB +1.0
     w += (base + bump) * c.credits
     u += base * c.credits
@@ -122,7 +330,7 @@ export function computeGpa(classes: Class[]): {
   }
 }
 
-/** Convert a 0–100 percentage into the letter used elsewhere. */
+/** Convert a 0–100 percentage into a letter. */
 export function percentToLetter(p: number): string {
   if (p >= 97) return 'A+'
   if (p >= 93) return 'A'
@@ -133,6 +341,24 @@ export function percentToLetter(p: number): string {
   if (p >= 77) return 'C+'
   if (p >= 73) return 'C'
   if (p >= 70) return 'C-'
-  if (p >= 60) return 'D'
+  if (p >= 67) return 'D+'
+  if (p >= 63) return 'D'
+  if (p >= 60) return 'D-'
   return 'F'
+}
+
+/* ---------------------------------------------------------------------------
+   "What do I need on the final?" — the flagship calculator.
+   Given the current category picture and a final worth `finalWeight`% of the
+   grade, solve for the score needed on that final to reach `targetPercent`.
+--------------------------------------------------------------------------- */
+export function neededOnFinal(
+  currentPercent: number,
+  finalWeight: number, // 0–100
+  targetPercent: number,
+): number {
+  const w = finalWeight / 100
+  if (w <= 0) return targetPercent
+  // target = current*(1-w) + final*w  ⟹  final = (target - current*(1-w)) / w
+  return (targetPercent - currentPercent * (1 - w)) / w
 }

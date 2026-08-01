@@ -1,12 +1,12 @@
 import { CircleDot, Clock, ListChecks, Zap } from 'lucide-react'
-import { useData } from '#/data/store'
-import { rankedAssignments } from '#/data/store'
+import { rankedAssignments, useData } from '#/data/store'
 import { fullDate } from '#/lib/format'
 
 /** The bottom status bar — a calm, always-on summary of the day. */
 export function StatusBar() {
-  const { assignments, classes, student, events } = useData()
-  const openCount = rankedAssignments(assignments, classes).length
+  const data = useData()
+  const { assignments, student, events } = data
+  const openCount = rankedAssignments(assignments, data).length
   const studyBlocks = events.filter((e) => e.kind === 'study').length
 
   return (

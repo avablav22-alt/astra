@@ -22,17 +22,19 @@ export interface NavItem {
   /** Phase in which the full feature lands; used for the roadmap badge. */
   phase: number
   group: 'core' | 'college' | 'system'
+  /** True once the feature is actually shipped (hides the roadmap badge). */
+  built?: boolean
 }
 
 export const navItems: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, phase: 1, group: 'core' },
-  { to: '/classes', label: 'Classes', icon: BookOpen, phase: 2, group: 'core' },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, phase: 1, group: 'core', built: true },
+  { to: '/classes', label: 'Classes', icon: BookOpen, phase: 2, group: 'core', built: true },
   { to: '/assignments', label: 'Assignments', icon: ListChecks, phase: 3, group: 'core' },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays, phase: 3, group: 'core' },
   { to: '/ai', label: 'AI', icon: Bot, phase: 4, group: 'core' },
   { to: '/notes', label: 'Notes', icon: FileText, phase: 5, group: 'core' },
   { to: '/study', label: 'Study', icon: Target, phase: 5, group: 'core' },
-  { to: '/grades', label: 'Grades', icon: TrendingUp, phase: 2, group: 'core' },
+  { to: '/grades', label: 'Grades', icon: TrendingUp, phase: 2, group: 'core', built: true },
   { to: '/college', label: 'College', icon: GraduationCap, phase: 8, group: 'college' },
   { to: '/portfolio', label: 'Portfolio', icon: FolderKanban, phase: 8, group: 'college' },
   { to: '/analytics', label: 'Analytics', icon: BarChart3, phase: 7, group: 'system' },

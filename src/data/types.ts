@@ -25,7 +25,8 @@ export interface Student {
   xpToNext: number
 }
 
-/** A course the student is taking. */
+/** A course the student is taking. Its grade is *derived* from grade entries
+ *  and category weights (see store selectors), never stored directly. */
 export interface Class {
   id: ID
   name: string
@@ -35,8 +36,6 @@ export interface Class {
   colorIndex: number // 1–6, maps to --chart-N
   credits: number
   isAP: boolean
-  currentGrade: number // 0–100 percentage
-  letter: string // A, A-, B+, …
   trend: number // change vs last snapshot, in percentage points
   meetingDays: Weekday[]
   period?: string
@@ -50,6 +49,21 @@ export interface GradeCategory {
   classId: ID
   name: string
   weight: number // 0–100, categories within a class sum to 100
+}
+
+/** A single graded item — the atoms the Grade Calculator works on.
+ *  A category's average is sum(earned) / sum(possible); a class's grade is the
+ *  weight-normalized blend of its categories that have entries. */
+export interface GradeItem {
+  id: ID
+  classId: ID
+  categoryId: ID
+  name: string
+  earned: number // points earned
+  possible: number // points possible
+  date: string // ISO
+  /** A hypothetical "what-if" entry the student is trying out, not a real grade. */
+  hypothetical?: boolean
 }
 
 export type AssignmentStatus = 'todo' | 'in_progress' | 'done' | 'graded'

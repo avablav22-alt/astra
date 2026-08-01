@@ -4,6 +4,7 @@ import type {
   CalendarEvent,
   Class,
   GradeCategory,
+  GradeItem,
   Student,
   Weekday,
 } from './types'
@@ -52,8 +53,6 @@ export const classes: Class[] = [
     colorIndex: 1,
     credits: 1,
     isAP: true,
-    currentGrade: 91.2,
-    letter: 'A-',
     trend: -1.4,
     meetingDays: D('Mon', 'Wed', 'Fri'),
     period: 'P2',
@@ -67,8 +66,6 @@ export const classes: Class[] = [
     colorIndex: 2,
     credits: 1,
     isAP: true,
-    currentGrade: 88.6,
-    letter: 'B+',
     trend: 2.1,
     meetingDays: D('Mon', 'Tue', 'Thu', 'Fri'),
     period: 'P4',
@@ -82,8 +79,6 @@ export const classes: Class[] = [
     colorIndex: 3,
     credits: 1,
     isAP: true,
-    currentGrade: 94.8,
-    letter: 'A',
     trend: 0.6,
     meetingDays: D('Tue', 'Thu'),
     period: 'P1',
@@ -97,8 +92,6 @@ export const classes: Class[] = [
     colorIndex: 5,
     credits: 1,
     isAP: false,
-    currentGrade: 89.9,
-    letter: 'B+',
     trend: 3.2,
     meetingDays: D('Mon', 'Wed', 'Fri'),
     period: 'P6',
@@ -112,8 +105,6 @@ export const classes: Class[] = [
     colorIndex: 6,
     credits: 1,
     isAP: false,
-    currentGrade: 96.1,
-    letter: 'A',
     trend: 0.2,
     meetingDays: D('Mon', 'Tue', 'Wed', 'Thu', 'Fri'),
     period: 'P3',
@@ -121,13 +112,89 @@ export const classes: Class[] = [
 ]
 
 export const gradeCategories: GradeCategory[] = [
-  { id: 'gc_1', classId: 'cls_apush', name: 'Tests', weight: 40 },
-  { id: 'gc_2', classId: 'cls_apush', name: 'Essays', weight: 30 },
-  { id: 'gc_3', classId: 'cls_apush', name: 'Homework', weight: 20 },
-  { id: 'gc_4', classId: 'cls_apush', name: 'Participation', weight: 10 },
-  { id: 'gc_5', classId: 'cls_calc', name: 'Exams', weight: 50 },
-  { id: 'gc_6', classId: 'cls_calc', name: 'Quizzes', weight: 30 },
-  { id: 'gc_7', classId: 'cls_calc', name: 'Homework', weight: 20 },
+  // APUSH
+  { id: 'gc_ap_t', classId: 'cls_apush', name: 'Tests', weight: 40 },
+  { id: 'gc_ap_e', classId: 'cls_apush', name: 'Essays', weight: 30 },
+  { id: 'gc_ap_h', classId: 'cls_apush', name: 'Homework', weight: 20 },
+  { id: 'gc_ap_p', classId: 'cls_apush', name: 'Participation', weight: 10 },
+  // Calc BC
+  { id: 'gc_ca_e', classId: 'cls_calc', name: 'Exams', weight: 50 },
+  { id: 'gc_ca_q', classId: 'cls_calc', name: 'Quizzes', weight: 30 },
+  { id: 'gc_ca_h', classId: 'cls_calc', name: 'Homework', weight: 20 },
+  // Bio
+  { id: 'gc_bi_t', classId: 'cls_bio', name: 'Tests', weight: 40 },
+  { id: 'gc_bi_l', classId: 'cls_bio', name: 'Labs', weight: 35 },
+  { id: 'gc_bi_h', classId: 'cls_bio', name: 'Homework', weight: 25 },
+  // English
+  { id: 'gc_en_e', classId: 'cls_eng', name: 'Essays', weight: 40 },
+  { id: 'gc_en_r', classId: 'cls_eng', name: 'Reading', weight: 30 },
+  { id: 'gc_en_p', classId: 'cls_eng', name: 'Participation', weight: 30 },
+  // Spanish
+  { id: 'gc_sp_t', classId: 'cls_span', name: 'Tests', weight: 40 },
+  { id: 'gc_sp_q', classId: 'cls_span', name: 'Quizzes', weight: 30 },
+  { id: 'gc_sp_h', classId: 'cls_span', name: 'Homework', weight: 30 },
+]
+
+/* Seed grade entries. Category average = sum(earned)/sum(possible); the class
+   grade blends categories by weight. These land each class near its snapshot. */
+let gi = 0
+const item = (
+  classId: string,
+  categoryId: string,
+  name: string,
+  earned: number,
+  possible: number,
+  dayOffset: number,
+): GradeItem => ({
+  id: `gi_${gi++}`,
+  classId,
+  categoryId,
+  name,
+  earned,
+  possible,
+  date: at(dayOffset, 12),
+})
+
+export const gradeItems: GradeItem[] = [
+  // APUSH → ~91.8
+  item('cls_apush', 'gc_ap_t', 'Unit 5 Test', 88, 100, -28),
+  item('cls_apush', 'gc_ap_t', 'Unit 6 Test', 92, 100, -12),
+  item('cls_apush', 'gc_ap_e', 'LEQ: Gilded Age', 27, 30, -21),
+  item('cls_apush', 'gc_ap_e', 'SAQ Set 4', 17.6, 20, -9),
+  item('cls_apush', 'gc_ap_h', 'Reading Ch. 19', 10, 10, -18),
+  item('cls_apush', 'gc_ap_h', 'Reading Ch. 20', 9.5, 10, -11),
+  item('cls_apush', 'gc_ap_h', 'Reading Ch. 21', 10, 10, -1),
+  item('cls_apush', 'gc_ap_p', 'Seminar — Q3', 9.5, 10, -7),
+
+  // Calc BC → ~89.1
+  item('cls_calc', 'gc_ca_e', 'Unit 5 Exam', 85, 100, -26),
+  item('cls_calc', 'gc_ca_e', 'Unit 6 Exam', 88, 100, -10),
+  item('cls_calc', 'gc_ca_q', 'Quiz — Integration', 18, 20, -19),
+  item('cls_calc', 'gc_ca_q', 'Quiz — Parametrics', 18.4, 20, -8),
+  item('cls_calc', 'gc_ca_h', 'Problem Set 5', 19, 20, -15),
+  item('cls_calc', 'gc_ca_h', 'Problem Set 6', 18, 20, -4),
+
+  // Bio → ~95.0
+  item('cls_bio', 'gc_bi_t', 'Genetics Test', 47, 50, -24),
+  item('cls_bio', 'gc_bi_t', 'Evolution Test', 48, 50, -9),
+  item('cls_bio', 'gc_bi_l', 'Lab: Osmosis', 46, 50, -20),
+  item('cls_bio', 'gc_bi_l', 'Lab: Photosynthesis', 48, 50, -6),
+  item('cls_bio', 'gc_bi_h', 'Homework Set 4', 49, 50, -13),
+  item('cls_bio', 'gc_bi_h', 'Homework Set 5', 47.5, 50, -3),
+
+  // English → ~89.9
+  item('cls_eng', 'gc_en_e', 'Analytical Essay', 88, 100, -22),
+  item('cls_eng', 'gc_en_e', 'Compare/Contrast', 90, 100, -8),
+  item('cls_eng', 'gc_en_r', 'Reading Quiz — Gatsby', 92, 100, -16),
+  item('cls_eng', 'gc_en_r', 'Reading Quiz — Ch. 5–7', 88, 100, -5),
+  item('cls_eng', 'gc_en_p', 'Discussion — Week 4', 91, 100, -6),
+
+  // Spanish → ~96.0
+  item('cls_span', 'gc_sp_t', 'Examen Unidad 4', 95, 100, -20),
+  item('cls_span', 'gc_sp_t', 'Examen Unidad 5', 97, 100, -7),
+  item('cls_span', 'gc_sp_q', 'Prueba — Vocab', 96, 100, -14),
+  item('cls_span', 'gc_sp_q', 'Prueba — Subjuntivo', 98, 100, -4),
+  item('cls_span', 'gc_sp_h', 'Tarea — Ensayo', 95, 100, -9),
 ]
 
 /* ---------------------------------------------------------------------------

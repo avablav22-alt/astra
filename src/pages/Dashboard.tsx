@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
   CalendarDays,
@@ -9,11 +10,13 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react'
-import { useData } from '#/data/store'
 import {
   classById,
+  classLetter,
+  classPercent,
   computeGpa,
   rankedAssignments,
+  useData,
 } from '#/data/store'
 import { Card } from '#/components/ui/Card'
 import { Badge } from '#/components/ui/Badge'
@@ -21,15 +24,13 @@ import { Button } from '#/components/ui/Button'
 import { ProgressRing } from '#/components/ui/ProgressRing'
 import { TrendChart } from '#/components/ui/TrendChart'
 import { dueLabel, greeting, minutesLabel, timeOfDay } from '#/lib/format'
-import { cn } from '#/lib/utils'
-
-const colorVar = (i: number) => `var(--color-chart-${i})`
+import { cn, colorVar } from '#/lib/utils'
 
 export function Dashboard() {
-  const { student, classes, assignments, events, gpaHistory, insight } =
-    useData()
-  const gpa = computeGpa(classes)
-  const ranked = rankedAssignments(assignments, classes).slice(0, 4)
+  const data = useData()
+  const { student, classes, assignments, events, gpaHistory, insight } = data
+  const gpa = computeGpa(data)
+  const ranked = rankedAssignments(assignments, data).slice(0, 4)
   const totalStudy = events
     .filter((e) => e.kind === 'study')
     .reduce(
@@ -241,47 +242,55 @@ export function Dashboard() {
           <Card>
             <SectionHead icon={GraduationCap} title="Grade snapshots" />
             <div className="grid grid-cols-1 gap-1 p-3">
-              {classes.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center gap-3 rounded-xl px-2.5 py-2 transition hover:bg-muted/50"
-                >
-                  <ProgressRing
-                    value={c.currentGrade}
-                    size={44}
-                    stroke={5}
-                    colorVar={colorVar(c.colorIndex)}
-                    label={
-                      <span className="text-[11px] font-bold">{c.letter}</span>
-                    }
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{c.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {c.teacher}
+              {classes.map((c) => {
+                const pct = classPercent(data, c.id)
+                return (
+                  <Link
+                    key={c.id}
+                    to={`/classes/${c.id}`}
+                    className="flex items-center gap-3 rounded-xl px-2.5 py-2 transition hover:bg-muted/50"
+                  >
+                    <ProgressRing
+                      value={pct ?? 0}
+                      size={44}
+                      stroke={5}
+                      colorVar={colorVar(c.colorIndex)}
+                      label={
+                        <span className="text-[11px] font-bold">
+                          {classLetter(data, c.id)}
+                        </span>
+                      }
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">
+                        {c.name}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {c.teacher}
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-sm font-semibold tabular-nums">
-                      {c.currentGrade.toFixed(1)}%
+                    <div className="text-right">
+                      <div className="text-sm font-semibold tabular-nums">
+                        {pct == null ? '—' : `${pct.toFixed(1)}%`}
+                      </div>
+                      <div
+                        className={cn(
+                          'flex items-center justify-end gap-0.5 text-[11px] font-medium',
+                          c.trend >= 0 ? 'text-success' : 'text-danger',
+                        )}
+                      >
+                        {c.trend >= 0 ? (
+                          <TrendingUp className="h-3 w-3" />
+                        ) : (
+                          <TrendingDown className="h-3 w-3" />
+                        )}
+                        {c.trend >= 0 ? '+' : ''}
+                        {c.trend.toFixed(1)}
+                      </div>
                     </div>
-                    <div
-                      className={cn(
-                        'flex items-center justify-end gap-0.5 text-[11px] font-medium',
-                        c.trend >= 0 ? 'text-success' : 'text-danger',
-                      )}
-                    >
-                      {c.trend >= 0 ? (
-                        <TrendingUp className="h-3 w-3" />
-                      ) : (
-                        <TrendingDown className="h-3 w-3" />
-                      )}
-                      {c.trend >= 0 ? '+' : ''}
-                      {c.trend.toFixed(1)}
-                    </div>
-                  </div>
-                </div>
-              ))}
+                  </Link>
+                )
+              })}
             </div>
           </Card>
         </div>
