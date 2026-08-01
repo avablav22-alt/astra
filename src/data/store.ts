@@ -13,6 +13,7 @@ import { useSyncExternalStore } from 'react'
 import type {
   Assignment,
   AssignmentStatus,
+  BrainDumpItem,
   CalendarEvent,
   Class,
   Essay,
@@ -20,13 +21,17 @@ import type {
   FlashcardDeck,
   GradeCategory,
   GradeItem,
+  Habit,
+  JournalEntry,
   Note,
   Reading,
+  Resource,
   Source,
   Student,
 } from './types'
 import {
   assignments as seedAssignments,
+  brainDump as seedBrainDump,
   classes as seedClasses,
   decks as seedDecks,
   essays as seedEssays,
@@ -34,9 +39,12 @@ import {
   gpaHistory as seedGpaHistory,
   gradeCategories as seedCategories,
   gradeItems as seedGradeItems,
+  habits as seedHabits,
   insight as seedInsight,
+  journal as seedJournal,
   notes as seedNotes,
   readings as seedReadings,
+  resources as seedResources,
   sources as seedSources,
   student as seedStudent,
 } from './mock'
@@ -54,6 +62,10 @@ export interface Db {
   readings: Reading[]
   essays: Essay[]
   sources: Source[]
+  journal: JournalEntry[]
+  habits: Habit[]
+  brainDump: BrainDumpItem[]
+  resources: Resource[]
 }
 
 const KEY = 'astra-db-v1'
@@ -71,6 +83,10 @@ function seed(): Db {
     readings: seedReadings,
     essays: seedEssays,
     sources: seedSources,
+    journal: seedJournal,
+    habits: seedHabits,
+    brainDump: seedBrainDump,
+    resources: seedResources,
   }
 }
 
@@ -290,6 +306,106 @@ export const actions = {
   },
   removeNote(id: string) {
     set({ ...state, notes: state.notes.filter((n) => n.id !== id) })
+  },
+
+  addJournal(j: Omit<JournalEntry, 'id'>): JournalEntry {
+    const created = { ...j, id: uid('j') }
+    set({ ...state, journal: [created, ...state.journal] })
+    return created
+  },
+  updateJournal(id: string, patch: Partial<JournalEntry>) {
+    set({
+      ...state,
+      journal: state.journal.map((j) => (j.id === id ? { ...j, ...patch } : j)),
+    })
+  },
+  removeJournal(id: string) {
+    set({ ...state, journal: state.journal.filter((j) => j.id !== id) })
+  },
+
+  addHabit(h: Omit<Habit, 'id'>): Habit {
+    const created = { ...h, id: uid('h') }
+    set({ ...state, habits: [...state.habits, created] })
+    return created
+  },
+  removeHabit(id: string) {
+    set({ ...state, habits: state.habits.filter((h) => h.id !== id) })
+  },
+  /** Toggle today's completion for a habit. */
+  toggleHabit(id: string, dayIso: string) {
+    set({
+      ...state,
+      habits: state.habits.map((h) => {
+        if (h.id !== id) return h
+        const has = h.completions.includes(dayIso)
+        return {
+          ...h,
+          completions: has
+            ? h.completions.filter((d) => d !== dayIso)
+            : [...h.completions, dayIso],
+        }
+      }),
+    })
+  },
+
+  addBrainDump(text: string): BrainDumpItem {
+    const created: BrainDumpItem = {
+      id: uid('bd'),
+      text,
+      createdAt: new Date().toISOString(),
+    }
+    set({ ...state, brainDump: [created, ...state.brainDump] })
+    return created
+  },
+  removeBrainDump(id: string) {
+    set({ ...state, brainDump: state.brainDump.filter((b) => b.id !== id) })
+  },
+  /** Turn a brain-dump item into an assignment for a class, then clear it. */
+  brainDumpToAssignment(id: string, classId: string) {
+    const item = state.brainDump.find((b) => b.id === id)
+    if (!item) return
+    const due = new Date()
+    due.setDate(due.getDate() + 2)
+    due.setHours(23, 59, 0, 0)
+    const created: Assignment = {
+      id: uid('a'),
+      classId,
+      title: item.text,
+      dueDate: due.toISOString(),
+      status: 'todo',
+      estMinutes: 45,
+      weightHint: 'medium',
+    }
+    set({
+      ...state,
+      assignments: [...state.assignments, created],
+      brainDump: state.brainDump.filter((b) => b.id !== id),
+    })
+  },
+  /** Turn a brain-dump item into a note, then clear it. */
+  brainDumpToNote(id: string) {
+    const item = state.brainDump.find((b) => b.id === id)
+    if (!item) return
+    const note: Note = {
+      id: uid('note'),
+      title: item.text.slice(0, 40),
+      body: item.text,
+      updatedAt: new Date().toISOString(),
+    }
+    set({
+      ...state,
+      notes: [note, ...state.notes],
+      brainDump: state.brainDump.filter((b) => b.id !== id),
+    })
+  },
+
+  addResource(r: Omit<Resource, 'id'>): Resource {
+    const created = { ...r, id: uid('r') }
+    set({ ...state, resources: [created, ...state.resources] })
+    return created
+  },
+  removeResource(id: string) {
+    set({ ...state, resources: state.resources.filter((r) => r.id !== id) })
   },
 
   addReading(r: Omit<Reading, 'id'>): Reading {

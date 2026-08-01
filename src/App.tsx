@@ -15,6 +15,12 @@ import { EssayStudio } from '#/pages/workspace/EssayStudio'
 import { ResearchAssistant } from '#/pages/workspace/ResearchAssistant'
 import { KnowledgeGraph } from '#/pages/workspace/KnowledgeGraph'
 import { Ocr } from '#/pages/workspace/Ocr'
+import { AnalyticsLayout } from '#/pages/analytics/AnalyticsLayout'
+import { Overview } from '#/pages/analytics/Overview'
+import { Journal } from '#/pages/analytics/Journal'
+import { Habits } from '#/pages/analytics/Habits'
+import { BrainDump } from '#/pages/analytics/BrainDump'
+import { Resources } from '#/pages/analytics/Resources'
 import { Placeholder } from '#/pages/Placeholder'
 import { previews } from '#/pages/previews'
 
@@ -27,6 +33,7 @@ const BUILT = new Set([
   '/ai',
   '/notes',
   '/study',
+  '/analytics',
 ])
 const placeholderRoutes = Object.entries(previews)
   .filter(([path]) => !BUILT.has(path))
@@ -60,6 +67,17 @@ const router = createBrowserRouter([
         ],
       },
       { path: 'study', element: <Study /> },
+      {
+        path: 'analytics',
+        element: <AnalyticsLayout />,
+        children: [
+          { index: true, element: <Overview /> },
+          { path: 'journal', element: <Journal /> },
+          { path: 'habits', element: <Habits /> },
+          { path: 'brain-dump', element: <BrainDump /> },
+          { path: 'resources', element: <Resources /> },
+        ],
+      },
       ...placeholderRoutes,
       {
         path: '*',

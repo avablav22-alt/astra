@@ -37,7 +37,7 @@ export const navItems: NavItem[] = [
   { to: '/grades', label: 'Grades', icon: TrendingUp, phase: 2, group: 'core', built: true },
   { to: '/college', label: 'College', icon: GraduationCap, phase: 8, group: 'college' },
   { to: '/portfolio', label: 'Portfolio', icon: FolderKanban, phase: 8, group: 'college' },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3, phase: 7, group: 'system' },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3, phase: 7, group: 'system', built: true },
   { to: '/settings', label: 'Settings', icon: Settings, phase: 9, group: 'system' },
 ]
 

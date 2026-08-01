@@ -160,6 +160,45 @@ export interface Essay {
   updatedAt: string
 }
 
+/** A daily journal entry — reflection, mood, wins. */
+export interface JournalEntry {
+  id: ID
+  date: string // ISO (day)
+  mood: number // 1–5
+  text: string
+  wins?: string[]
+}
+
+/** A habit tracked by day-completions. */
+export interface Habit {
+  id: ID
+  name: string
+  emoji: string
+  colorIndex: number
+  createdAt: string
+  completions: string[] // ISO day strings (YYYY-MM-DD)
+}
+
+/** Brain Dump — instant capture the AI (or student) later sorts. */
+export interface BrainDumpItem {
+  id: ID
+  text: string
+  createdAt: string
+  archived?: boolean
+}
+
+export type ResourceKind = 'link' | 'video' | 'article' | 'tool'
+
+/** A curated resource, optionally per-class. */
+export interface Resource {
+  id: ID
+  classId?: ID
+  kind: ResourceKind
+  title: string
+  url: string
+  note?: string
+}
+
 export type SourceKind = 'book' | 'article' | 'website' | 'video' | 'journal'
 
 /** Research Assistant — a tracked source with notes and citation fields. */

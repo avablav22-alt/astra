@@ -1,14 +1,18 @@
 import type {
   Assignment,
   AiInsight,
+  BrainDumpItem,
   CalendarEvent,
   Class,
   Essay,
   FlashcardDeck,
   GradeCategory,
   GradeItem,
+  Habit,
+  JournalEntry,
   Note,
   Reading,
+  Resource,
   Source,
   Student,
   Weekday,
@@ -498,6 +502,92 @@ export const sources: Source[] = [
     year: '1925',
     publisher: "Charles Scribner's Sons",
     notes: 'Primary text. Green light motif — Ch. 1 and Ch. 9.',
+  },
+]
+
+/* ---------------------------------------------------------------------------
+   Journal / Habits / Brain Dump / Resources
+--------------------------------------------------------------------------- */
+function day(offset: number): string {
+  const d = new Date(now)
+  d.setDate(d.getDate() + offset)
+  return d.toISOString().slice(0, 10)
+}
+
+export const journal: JournalEntry[] = [
+  {
+    id: 'j_1',
+    date: day(-1),
+    mood: 4,
+    text: 'Finally understood series convergence in Calc — the ratio test clicked during the study block. Felt good to get ahead of the exam.',
+    wins: ['Finished PSet 6 early', 'Helped a friend with APUSH'],
+  },
+  {
+    id: 'j_2',
+    date: day(-3),
+    mood: 3,
+    text: 'Busy day, a bit scattered. Need to start the DBQ essay sooner next time instead of letting it pile up.',
+    wins: ['Read two chapters'],
+  },
+]
+
+export const habits: Habit[] = [
+  {
+    id: 'h_1',
+    name: 'Review flashcards',
+    emoji: '🧠',
+    colorIndex: 1,
+    createdAt: day(-30),
+    completions: [day(-1), day(-2), day(-3), day(-5), day(-6)],
+  },
+  {
+    id: 'h_2',
+    name: 'Read 20 minutes',
+    emoji: '📖',
+    colorIndex: 3,
+    createdAt: day(-30),
+    completions: [day(-1), day(-2), day(-4)],
+  },
+  {
+    id: 'h_3',
+    name: 'No phone while studying',
+    emoji: '🌙',
+    colorIndex: 5,
+    createdAt: day(-30),
+    completions: [day(-1), day(-2), day(-3), day(-4)],
+  },
+]
+
+export const brainDump: BrainDumpItem[] = [
+  { id: 'bd_1', text: 'Email Mr. Delgado about the exam retake policy', createdAt: at(0, 8) },
+  { id: 'bd_2', text: 'Idea for Gatsby essay: tie green light to Ch. 9 ending', createdAt: at(0, 9) },
+  { id: 'bd_3', text: 'Buy graphing paper for calc', createdAt: at(-1, 20) },
+]
+
+export const resources: Resource[] = [
+  {
+    id: 'r_1',
+    classId: 'cls_calc',
+    kind: 'video',
+    title: '3Blue1Brown — Essence of Calculus',
+    url: 'https://www.youtube.com/playlist?list=PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr',
+    note: 'Best intuition for derivatives and integrals.',
+  },
+  {
+    id: 'r_2',
+    classId: 'cls_bio',
+    kind: 'link',
+    title: 'Khan Academy — AP Biology',
+    url: 'https://www.khanacademy.org/science/ap-biology',
+    note: 'Practice questions by unit.',
+  },
+  {
+    id: 'r_3',
+    classId: 'cls_apush',
+    kind: 'article',
+    title: 'The Progressive Era — overview',
+    url: 'https://www.gilderlehrman.org/',
+    note: 'Primary sources for DBQs.',
   },
 ]
 
