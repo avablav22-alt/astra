@@ -8,7 +8,7 @@ import { Badge } from '#/components/ui/Badge'
 import { StudyMaterialsDialog } from '#/components/study/StudyMaterialsDialog'
 import { cn, colorVar } from '#/lib/utils'
 
-export function Notes() {
+export function NotesHome() {
   const { notes, classes } = useData()
   const [selectedId, setSelectedId] = useState<string | null>(
     notes[0]?.id ?? null,
@@ -37,7 +37,7 @@ export function Notes() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-6.25rem)] max-w-6xl gap-4 px-4 py-4 lg:px-8">
+    <div className="mx-auto flex h-full max-w-6xl gap-4 px-4 py-4 lg:px-8">
       {/* List */}
       <aside className="flex w-64 shrink-0 flex-col">
         <div className="mb-3 flex items-center justify-between">

@@ -3,10 +3,13 @@ import type {
   AiInsight,
   CalendarEvent,
   Class,
+  Essay,
   FlashcardDeck,
   GradeCategory,
   GradeItem,
   Note,
+  Reading,
+  Source,
   Student,
   Weekday,
 } from './types'
@@ -442,6 +445,59 @@ export const decks: FlashcardDeck[] = [
       due: at(0, 8),
       reps: 0,
     })),
+  },
+]
+
+/* ---------------------------------------------------------------------------
+   Reading Mode / Essay Studio / Research — light seeds
+--------------------------------------------------------------------------- */
+export const readings: Reading[] = [
+  {
+    id: 'read_1',
+    classId: 'cls_apush',
+    title: 'The Jungle and the Pure Food and Drug Act',
+    source: 'Excerpt · APUSH reader',
+    createdAt: at(-3, 15),
+    highlights: [],
+    content: `Upton Sinclair published "The Jungle" in 1906, intending to expose the harsh conditions of immigrant laborers in Chicago's meatpacking industry. Instead, the public fixated on his descriptions of unsanitary food production. The outcry was immediate and loud.
+
+Within months, Congress passed the Pure Food and Drug Act and the Meat Inspection Act. Sinclair famously remarked, "I aimed at the public's heart, and by accident I hit it in the stomach."
+
+The episode shows how muckraking journalism could translate directly into federal regulation during the Progressive Era, even when the resulting reforms differed from a writer's original intent.`,
+  },
+]
+
+export const essays: Essay[] = [
+  {
+    id: 'essay_1',
+    classId: 'cls_eng',
+    title: 'The Cost of the American Dream in Gatsby',
+    thesis:
+      'In The Great Gatsby, Fitzgerald argues that the American Dream is corrupted by the very wealth it promises, leaving its pursuers spiritually empty.',
+    outline: [
+      'Intro — hook + thesis',
+      'Gatsby’s wealth as illusion (the parties)',
+      'The green light as unreachable desire',
+      'Daisy as the dream’s hollow prize',
+      'Conclusion — the dream’s cost',
+    ],
+    body: `Jay Gatsby throws lavish parties every weekend, yet stands apart from them, watching. The spectacle of his wealth is meant to win Daisy, but it only underscores his isolation.
+
+The green light at the end of Daisy's dock symbolizes a desire that recedes as fast as it is approached.`,
+    updatedAt: at(-1, 20),
+  },
+]
+
+export const sources: Source[] = [
+  {
+    id: 'src_1',
+    classId: 'cls_eng',
+    kind: 'book',
+    title: 'The Great Gatsby',
+    author: 'Fitzgerald, F. Scott',
+    year: '1925',
+    publisher: "Charles Scribner's Sons",
+    notes: 'Primary text. Green light motif — Ch. 1 and Ch. 9.',
   },
 ]
 

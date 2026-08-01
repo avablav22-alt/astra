@@ -7,8 +7,14 @@ import { Grades } from '#/pages/Grades'
 import { Assignments } from '#/pages/Assignments'
 import { Calendar } from '#/pages/Calendar'
 import { AI } from '#/pages/AI'
-import { Notes } from '#/pages/Notes'
 import { Study } from '#/pages/Study'
+import { WorkspaceLayout } from '#/pages/workspace/WorkspaceLayout'
+import { NotesHome } from '#/pages/workspace/NotesHome'
+import { ReadingMode } from '#/pages/workspace/ReadingMode'
+import { EssayStudio } from '#/pages/workspace/EssayStudio'
+import { ResearchAssistant } from '#/pages/workspace/ResearchAssistant'
+import { KnowledgeGraph } from '#/pages/workspace/KnowledgeGraph'
+import { Ocr } from '#/pages/workspace/Ocr'
 import { Placeholder } from '#/pages/Placeholder'
 import { previews } from '#/pages/previews'
 
@@ -41,7 +47,18 @@ const router = createBrowserRouter([
       { path: 'assignments', element: <Assignments /> },
       { path: 'calendar', element: <Calendar /> },
       { path: 'ai', element: <AI /> },
-      { path: 'notes', element: <Notes /> },
+      {
+        path: 'notes',
+        element: <WorkspaceLayout />,
+        children: [
+          { index: true, element: <NotesHome /> },
+          { path: 'reading', element: <ReadingMode /> },
+          { path: 'essays', element: <EssayStudio /> },
+          { path: 'research', element: <ResearchAssistant /> },
+          { path: 'graph', element: <KnowledgeGraph /> },
+          { path: 'ocr', element: <Ocr /> },
+        ],
+      },
       { path: 'study', element: <Study /> },
       ...placeholderRoutes,
       {

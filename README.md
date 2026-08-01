@@ -77,7 +77,8 @@ src/
 │   ├── mock.ts   realistic seed data, anchored to "now"
 │   └── store.ts  reactive persistent store: useData()/useDb() · actions · selectors
 ├── lib/          nav · theme · format · calendar · utils(cn, colorVar)
-├── pages/        Dashboard · Classes · ClassDetail · Grades · Assignments · Calendar · AI · Notes · Study · Placeholder
+├── pages/        Dashboard · Classes · ClassDetail · Grades · Assignments · Calendar · AI · Study · Placeholder
+│   └── workspace/ WorkspaceLayout · NotesHome · ReadingMode · EssayStudio · ResearchAssistant · KnowledgeGraph · Ocr
 ├── App.tsx       router
 ├── main.tsx      entry
 └── styles.css    design tokens + component layer
@@ -154,7 +155,7 @@ Built in phases, each working before the next begins:
 3. **Assignments + Calendar + AI Planner** ← _live_
 4. **AI Assistant / Tutor with full app context** ← _live (local mentor; Anthropic-ready)_
 5. **Syllabus Parser + Notes + Study Mode + Study Methods** ← _live_
-6. Reading Mode, Essay Studio, Research Assistant, Knowledge Graph, OCR
+6. **Reading Mode, Essay Studio, Research Assistant, Knowledge Graph, OCR** ← _live (Workspace tabs under Notes)_
 7. Journal, Habits, Brain Dump, Resource Library, Analytics, Gamification
 8. College OS (Command Center, Story Vault, Activities, Resume, Portfolio, …)
 9. Integrations, onboarding polish, accessibility pass, monetization flags

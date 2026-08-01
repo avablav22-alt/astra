@@ -129,3 +129,49 @@ export interface FlashcardDeck {
   createdAt: string
   cards: Flashcard[]
 }
+
+/** A saved highlight within a reading. */
+export interface Highlight {
+  id: ID
+  text: string
+  note?: string
+  colorIndex?: number
+}
+
+/** Reading Mode — a clean reader for an article/passage with highlights. */
+export interface Reading {
+  id: ID
+  classId?: ID
+  title: string
+  source?: string
+  content: string
+  highlights: Highlight[]
+  createdAt: string
+}
+
+/** Essay Studio — outline + draft the student writes; AI gives feedback. */
+export interface Essay {
+  id: ID
+  classId?: ID
+  title: string
+  thesis: string
+  outline: string[]
+  body: string
+  updatedAt: string
+}
+
+export type SourceKind = 'book' | 'article' | 'website' | 'video' | 'journal'
+
+/** Research Assistant — a tracked source with notes and citation fields. */
+export interface Source {
+  id: ID
+  classId?: ID
+  kind: SourceKind
+  title: string
+  author?: string
+  year?: string
+  publisher?: string
+  url?: string
+  accessed?: string
+  notes: string
+}

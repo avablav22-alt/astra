@@ -15,23 +15,29 @@ import type {
   AssignmentStatus,
   CalendarEvent,
   Class,
+  Essay,
   Flashcard,
   FlashcardDeck,
   GradeCategory,
   GradeItem,
   Note,
+  Reading,
+  Source,
   Student,
 } from './types'
 import {
   assignments as seedAssignments,
   classes as seedClasses,
   decks as seedDecks,
+  essays as seedEssays,
   events as seedEvents,
   gpaHistory as seedGpaHistory,
   gradeCategories as seedCategories,
   gradeItems as seedGradeItems,
   insight as seedInsight,
   notes as seedNotes,
+  readings as seedReadings,
+  sources as seedSources,
   student as seedStudent,
 } from './mock'
 
@@ -45,6 +51,9 @@ export interface Db {
   events: CalendarEvent[]
   notes: Note[]
   decks: FlashcardDeck[]
+  readings: Reading[]
+  essays: Essay[]
+  sources: Source[]
 }
 
 const KEY = 'astra-db-v1'
@@ -59,6 +68,9 @@ function seed(): Db {
     events: seedEvents,
     notes: seedNotes,
     decks: seedDecks,
+    readings: seedReadings,
+    essays: seedEssays,
+    sources: seedSources,
   }
 }
 
@@ -278,6 +290,53 @@ export const actions = {
   },
   removeNote(id: string) {
     set({ ...state, notes: state.notes.filter((n) => n.id !== id) })
+  },
+
+  addReading(r: Omit<Reading, 'id'>): Reading {
+    const created = { ...r, id: uid('read') }
+    set({ ...state, readings: [created, ...state.readings] })
+    return created
+  },
+  updateReading(id: string, patch: Partial<Reading>) {
+    set({
+      ...state,
+      readings: state.readings.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+    })
+  },
+  removeReading(id: string) {
+    set({ ...state, readings: state.readings.filter((r) => r.id !== id) })
+  },
+
+  addEssay(e: Omit<Essay, 'id'>): Essay {
+    const created = { ...e, id: uid('essay') }
+    set({ ...state, essays: [created, ...state.essays] })
+    return created
+  },
+  updateEssay(id: string, patch: Partial<Essay>) {
+    set({
+      ...state,
+      essays: state.essays.map((e) =>
+        e.id === id ? { ...e, ...patch, updatedAt: new Date().toISOString() } : e,
+      ),
+    })
+  },
+  removeEssay(id: string) {
+    set({ ...state, essays: state.essays.filter((e) => e.id !== id) })
+  },
+
+  addSource(s: Omit<Source, 'id'>): Source {
+    const created = { ...s, id: uid('src') }
+    set({ ...state, sources: [created, ...state.sources] })
+    return created
+  },
+  updateSource(id: string, patch: Partial<Source>) {
+    set({
+      ...state,
+      sources: state.sources.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    })
+  },
+  removeSource(id: string) {
+    set({ ...state, sources: state.sources.filter((s) => s.id !== id) })
   },
 
   addDeck(d: Omit<FlashcardDeck, 'id'>): FlashcardDeck {
