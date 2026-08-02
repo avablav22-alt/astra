@@ -1,7 +1,17 @@
 import { useState } from 'react'
-import { CalendarClock, Check, Landmark, Plus, Trash2 } from 'lucide-react'
+import {
+  CalendarClock,
+  Check,
+  Landmark,
+  Loader2,
+  Plus,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 import { actions, useData } from '#/data/store'
 import type { AppStatus, College, CollegeTier } from '#/data/types'
+import { contextSummary } from '#/ai/context'
+import { generateCollegePlan } from '#/college/plan'
 import { Card } from '#/components/ui/Card'
 import { Badge } from '#/components/ui/Badge'
 import { Button } from '#/components/ui/Button'
@@ -9,6 +19,12 @@ import { Dialog } from '#/components/ui/Dialog'
 import { Input, Field, Select } from '#/components/ui/Input'
 import { dueLabel } from '#/lib/format'
 import { cn } from '#/lib/utils'
+
+/** Map an AI/heuristic checklist into the College.requirements shape. */
+function toRequirements(labels: string[]): College['requirements'] {
+  const stamp = Date.now()
+  return labels.map((label, i) => ({ id: `rq_${stamp}_${i}`, label, done: false }))
+}
 
 const TIER_TONE = { reach: 'danger', target: 'warning', safety: 'success' } as const
 const STATUSES: AppStatus[] = ['considering', 'in_progress', 'submitted', 'accepted', 'rejected']
@@ -67,6 +83,8 @@ export function Applications() {
 }
 
 function CollegeCard({ c }: { c: College }) {
+  const db = useData()
+  const [building, setBuilding] = useState(false)
   const doneCount = c.requirements.filter((r) => r.done).length
   const pct = c.requirements.length
     ? Math.round((doneCount / c.requirements.length) * 100)
@@ -119,8 +137,41 @@ function CollegeCard({ c }: { c: College }) {
       </div>
 
       <div className="mt-3">
-        <div className="mb-1 flex justify-between text-xs text-muted-foreground">
-          <span>Requirements</span>
+        <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <span>Requirements</span>
+            <button
+              onClick={async () => {
+                if (
+                  c.requirements.some((r) => r.done) &&
+                  !confirm(
+                    'Rebuild this checklist with Astra? Any items you already checked off will be reset.',
+                  )
+                )
+                  return
+                setBuilding(true)
+                const plan = await generateCollegePlan(
+                  c.name,
+                  c.tier,
+                  contextSummary(db),
+                )
+                actions.updateCollege(c.id, {
+                  requirements: toRequirements(plan.requirements),
+                  notes: plan.advice || c.notes,
+                })
+                setBuilding(false)
+              }}
+              disabled={building}
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-primary transition hover:bg-primary/10 disabled:opacity-60"
+            >
+              {building ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Sparkles className="h-3 w-3" />
+              )}
+              {building ? 'Building…' : 'Astra checklist'}
+            </button>
+          </div>
           <span className="font-medium">
             {doneCount}/{c.requirements.length}
           </span>
@@ -165,54 +216,74 @@ function CollegeCard({ c }: { c: College }) {
 }
 
 function AddCollegeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const db = useData()
   const [name, setName] = useState('')
   const [tier, setTier] = useState<CollegeTier>('target')
+  const [busy, setBusy] = useState(false)
+
+  async function add() {
+    const school = name.trim()
+    if (!school) return
+    setBusy(true)
+    const plan = await generateCollegePlan(school, tier, contextSummary(db))
+    actions.addCollege({
+      name: school,
+      tier,
+      status: 'considering',
+      requirements: toRequirements(plan.requirements),
+      notes: plan.advice || undefined,
+    })
+    setBusy(false)
+    setName('')
+    onClose()
+  }
 
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={busy ? () => {} : onClose}
       title="Add a school"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button
-            variant="primary"
-            disabled={!name.trim()}
-            onClick={() => {
-              actions.addCollege({
-                name: name.trim(),
-                tier,
-                status: 'considering',
-                requirements: [
-                  { id: `rq_${Date.now()}a`, label: 'Application', done: false },
-                  { id: `rq_${Date.now()}b`, label: 'Essays', done: false },
-                  { id: `rq_${Date.now()}c`, label: 'Letters of rec', done: false },
-                  { id: `rq_${Date.now()}d`, label: 'Transcript', done: false },
-                ],
-              })
-              setName('')
-              onClose()
-            }}
-          >
-            Add
+          <Button variant="primary" disabled={!name.trim() || busy} onClick={add}>
+            {busy ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Building checklist…
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" /> Add & build checklist
+              </>
+            )}
           </Button>
         </>
       }
     >
       <div className="space-y-3">
         <Field label="School name">
-          <Input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && add()}
+            placeholder="e.g. University of Michigan"
+            autoFocus
+          />
         </Field>
-        <Field label="Tier">
+        <Field label="Tier" hint="Reach, target, or safety for your profile.">
           <Select value={tier} onChange={(e) => setTier(e.target.value as CollegeTier)}>
             <option value="reach">Reach</option>
             <option value="target">Target</option>
             <option value="safety">Safety</option>
           </Select>
         </Field>
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
+          Astra builds a personalized Common App checklist and advice for this
+          school when you add it.
+        </p>
       </div>
     </Dialog>
   )
