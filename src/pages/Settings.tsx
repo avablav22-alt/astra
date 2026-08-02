@@ -257,24 +257,48 @@ export function Settings() {
 
       <Section icon={Database} title="Data">
         <Row
-          title="Reset demo data"
-          desc="Restore Astra to its seeded example state."
+          title="Start fresh"
+          desc="Erase everything and begin with a completely empty profile — no classes, assignments, or demo data."
           control={
             <Button
               variant="soft"
               size="sm"
               className="text-danger"
               onClick={() => {
-                if (confirm('Reset all Astra data to the demo state?')) {
-                  actions.reset()
+                if (
+                  confirm(
+                    'Erase ALL data and start from a blank profile? This cannot be undone.',
+                  )
+                ) {
+                  actions.clear()
                   location.reload()
                 }
               }}
             >
-              Reset
+              Start fresh
             </Button>
           }
         />
+        {!cloudEnabled && (
+          <Row
+            title="Load demo data"
+            desc="Fill Astra with the seeded example student to explore features."
+            control={
+              <Button
+                variant="soft"
+                size="sm"
+                onClick={() => {
+                  if (confirm('Replace current data with the demo example?')) {
+                    actions.reset()
+                    location.reload()
+                  }
+                }}
+              >
+                Load demo
+              </Button>
+            }
+          />
+        )}
       </Section>
     </div>
   )

@@ -115,6 +115,47 @@ function seed(): Db {
   }
 }
 
+/** A clean, empty workspace — what a brand-new account starts from. Keeps a
+ *  blank student profile so the UI has something to render; everything else is
+ *  empty so there are no remnants of the demo student. */
+export function emptyDb(): Db {
+  return {
+    student: {
+      id: uid('stu'),
+      name: '',
+      school: '',
+      gradeYear: 12,
+      gradeLabel: '12th grade',
+      avatarInitials: '',
+      gpaGoal: 4.0,
+      streakDays: 0,
+      level: 1,
+      xp: 0,
+      xpToNext: 1000,
+    },
+    classes: [],
+    gradeCategories: [],
+    gradeItems: [],
+    assignments: [],
+    events: [],
+    notes: [],
+    decks: [],
+    readings: [],
+    essays: [],
+    sources: [],
+    journal: [],
+    habits: [],
+    brainDump: [],
+    resources: [],
+    colleges: [],
+    scholarships: [],
+    activities: [],
+    stories: [],
+    milestones: [],
+    portfolio: [],
+  }
+}
+
 function load(): Db {
   try {
     const raw = localStorage.getItem(KEY)
@@ -227,9 +268,11 @@ export async function onSignIn(userId: string) {
     if (error) throw error
     if (data?.data) {
       // Existing account → cloud is the source of truth on this device.
-      applyRemote({ ...seed(), ...(data.data as Partial<Db>) })
+      applyRemote({ ...emptyDb(), ...(data.data as Partial<Db>) })
     } else {
-      // First sign-in for this account → move current (local) data up.
+      // Brand-new account → start from a clean, empty workspace (no demo
+      // student), and save that empty slate to the cloud.
+      applyRemote(emptyDb())
       await pushToCloud()
     }
     setSyncStatus('ready')
@@ -249,7 +292,7 @@ export function onSignOut() {
   } catch {
     /* ignore */
   }
-  applyRemote(seed())
+  applyRemote(emptyDb())
 }
 
 /** A tiny id generator (crypto when available, timestamp fallback). */
@@ -288,6 +331,12 @@ export const actions = {
   reset() {
     localStorage.removeItem(KEY)
     set(seed())
+  },
+
+  /** Wipe everything to a clean, empty workspace (no demo data). Syncs to the
+   *  cloud when signed in, so the fresh start persists across devices. */
+  clear() {
+    set(emptyDb())
   },
 
   updateStudent(patch: Partial<Student>) {
