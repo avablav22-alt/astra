@@ -39,7 +39,8 @@ export function fullDate(d: Date = new Date()): string {
 export function greeting(name: string): string {
   const h = new Date().getHours()
   const part = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-  return `${part}, ${name.split(' ')[0]}`
+  const first = name.trim().split(' ')[0]
+  return first ? `${part}, ${first}` : part
 }
 
 export function minutesLabel(m: number): string {

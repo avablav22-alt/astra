@@ -11,8 +11,10 @@
  */
 import { useSyncExternalStore } from 'react'
 import { supabase } from './supabase'
+import { dueLabel } from '#/lib/format'
 import type {
   Activity,
+  AiInsight,
   Assignment,
   AssignmentStatus,
   BrainDumpItem,
@@ -45,11 +47,9 @@ import {
   decks as seedDecks,
   essays as seedEssays,
   events as seedEvents,
-  gpaHistory as seedGpaHistory,
   gradeCategories as seedCategories,
   gradeItems as seedGradeItems,
   habits as seedHabits,
-  insight as seedInsight,
   journal as seedJournal,
   milestones as seedMilestones,
   notes as seedNotes,
@@ -283,6 +283,16 @@ export async function onSignIn(userId: string) {
   }
 }
 
+/** Wipe to a blank profile and make sure the empty slate reaches the cloud
+ *  BEFORE the caller reloads — otherwise a reload would re-pull the old data
+ *  (the debounced background push wouldn't have run yet). */
+export async function startFresh() {
+  if (pushTimer) clearTimeout(pushTimer)
+  set(emptyDb())
+  if (pushTimer) clearTimeout(pushTimer)
+  await pushToCloud()
+}
+
 /** Called by the auth layer on sign-out. Clears the view for the next person. */
 export function onSignOut() {
   currentUserId = null
@@ -313,15 +323,60 @@ export function useDb(): Db {
   return useSyncExternalStore(subscribe, () => state, () => state)
 }
 
-/** The full data view the UI reads from: persisted DB + the (demo) feed that
- *  stays anchored to "now". Later phases persist the feed too. */
+/** The full data view the UI reads from: the persisted DB plus a live,
+ *  *derived* feed (insight + GPA trend) computed from the student's real data —
+ *  never hardcoded, so an empty profile shows an empty (not fake) dashboard. */
 export function useData() {
   const db = useDb()
   return {
     ...db,
-    gpaHistory: seedGpaHistory,
-    insight: seedInsight,
+    gpaHistory: deriveGpaHistory(db),
+    insight: deriveInsight(db),
   }
+}
+
+/** The "here's what matters most today" line, built from real open work. */
+export function deriveInsight(db: Db): AiInsight {
+  const ranked = rankedAssignments(db.assignments, db)
+  if (ranked.length === 0) {
+    if (db.classes.length === 0) {
+      return {
+        id: 'insight_empty',
+        tone: 'plan',
+        headline: 'Welcome to Astra',
+        body: 'Add your classes and assignments and Astra will show you exactly what matters most each day — ranked by due date, grade weight, and effort.',
+        action: 'Add a class',
+      }
+    }
+    return {
+      id: 'insight_clear',
+      tone: 'celebrate',
+      headline: "You're all caught up",
+      body: 'No open assignments right now. Add new work as it comes, or plan a study session to stay ahead.',
+      action: 'Plan time',
+    }
+  }
+  const top = ranked[0]
+  const cls = classById(db.classes, top.classId)
+  const due = dueLabel(top.dueDate)
+  return {
+    id: 'insight_top',
+    tone: 'focus',
+    headline: `Focus on ${top.title}`,
+    body: `${top.title}${cls ? ` for ${cls.code}` : ''} is ${due.text.toLowerCase()} and ranks highest on your plate right now (due date × grade weight × effort). Start here — it's the single best use of your time today.`,
+    action: 'Open study plan',
+  }
+}
+
+/** A GPA trend series. We don't yet snapshot GPA over time, so this returns a
+ *  single current point when there are graded classes, and nothing otherwise —
+ *  honest, never invented history. */
+export function deriveGpaHistory(
+  db: Db,
+): { label: string; weighted: number; unweighted: number }[] {
+  const gpa = computeGpa(db)
+  if (gpa.weighted === 0 && gpa.unweighted === 0) return []
+  return [{ label: 'Now', weighted: gpa.weighted, unweighted: gpa.unweighted }]
 }
 
 /* ---------------------------------------------------------------------------

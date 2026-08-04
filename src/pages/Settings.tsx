@@ -13,7 +13,7 @@ import {
   Sun,
   User,
 } from 'lucide-react'
-import { actions, useData } from '#/data/store'
+import { actions, startFresh, useData } from '#/data/store'
 import { cloudEnabled } from '#/data/supabase'
 import { useAuth, signOut } from '#/auth/authStore'
 import {
@@ -264,13 +264,13 @@ export function Settings() {
               variant="soft"
               size="sm"
               className="text-danger"
-              onClick={() => {
+              onClick={async () => {
                 if (
                   confirm(
                     'Erase ALL data and start from a blank profile? This cannot be undone.',
                   )
                 ) {
-                  actions.clear()
+                  await startFresh()
                   location.reload()
                 }
               }}

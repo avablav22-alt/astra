@@ -212,33 +212,40 @@ export function Dashboard() {
 
         {/* Right column */}
         <div className="space-y-6">
-          {/* GPA trend */}
+          {/* GPA */}
           <Card>
-            <SectionHead icon={TrendingUp} title="GPA trend" />
+            <SectionHead icon={TrendingUp} title="GPA" />
             <div className="px-5 pb-4">
               <div className="mb-3 flex items-baseline gap-2">
                 <span className="text-3xl font-bold tracking-tight">
                   {gpa.weighted.toFixed(2)}
                 </span>
                 <span className="text-sm text-muted-foreground">weighted</span>
-                <span className="ml-auto flex items-center gap-1 text-xs font-medium text-success">
-                  <TrendingUp className="h-3.5 w-3.5" />
-                  +0.05 this term
+                <span className="ml-auto text-sm text-muted-foreground">
+                  {gpa.unweighted.toFixed(2)} unweighted
                 </span>
               </div>
-              <TrendChart
-                data={gpaHistory.map((g) => ({
-                  label: g.label,
-                  value: g.weighted,
-                }))}
-                min={4.2}
-                max={4.6}
-              />
-              <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
-                {gpaHistory.map((g) => (
-                  <span key={g.label}>{g.label}</span>
-                ))}
-              </div>
+              {gpaHistory.length >= 2 ? (
+                <>
+                  <TrendChart
+                    data={gpaHistory.map((g) => ({
+                      label: g.label,
+                      value: g.weighted,
+                    }))}
+                  />
+                  <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
+                    {gpaHistory.map((g) => (
+                      <span key={g.label}>{g.label}</span>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {classes.length === 0
+                    ? 'Add your classes and grades to see your GPA here.'
+                    : 'Your GPA updates live as you add grades.'}
+                </p>
+              )}
             </div>
           </Card>
 
