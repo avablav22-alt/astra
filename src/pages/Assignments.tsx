@@ -7,6 +7,7 @@ import {
   Loader,
   Pencil,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react'
 import {
@@ -21,6 +22,7 @@ import { Badge } from '#/components/ui/Badge'
 import { Button } from '#/components/ui/Button'
 import { Select } from '#/components/ui/Input'
 import { AssignmentDialog } from '#/components/assignments/AssignmentDialog'
+import { ImportDialog } from '#/components/assignments/ImportDialog'
 import { dueLabel, minutesLabel } from '#/lib/format'
 import { cn, colorTint, colorVar } from '#/lib/utils'
 
@@ -37,6 +39,7 @@ export function Assignments() {
   const [dialog, setDialog] = useState<{ open: boolean; initial?: Assignment }>(
     { open: false },
   )
+  const [importOpen, setImportOpen] = useState(false)
 
   const rows = useMemo(() => {
     const withScore = assignments.map((a) => ({
@@ -86,9 +89,14 @@ export function Assignments() {
             {openCount} open across {classes.length} classes
           </h1>
         </div>
-        <Button variant="primary" onClick={() => setDialog({ open: true })}>
-          <Plus className="h-4 w-4" /> New assignment
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="soft" onClick={() => setImportOpen(true)}>
+            <Sparkles className="h-4 w-4" /> Import & sort
+          </Button>
+          <Button variant="primary" onClick={() => setDialog({ open: true })}>
+            <Plus className="h-4 w-4" /> New assignment
+          </Button>
+        </div>
       </header>
 
       {/* Quick add */}
@@ -186,6 +194,7 @@ export function Assignments() {
           setDialog({ open: false })
         }}
       />
+      <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   )
 }
