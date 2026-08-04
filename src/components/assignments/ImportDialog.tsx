@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Loader2, Sparkles, Trash2, Wand2 } from 'lucide-react'
+import { DownloadCloud, Loader2, Sparkles, Trash2, Wand2 } from 'lucide-react'
 import { actions, useData } from '#/data/store'
 import { parseAssignments, type ParsedAssignment } from '#/import/parse'
+import { syncSchoology } from '#/import/schoology'
 import { Dialog } from '#/components/ui/Dialog'
 import { Button } from '#/components/ui/Button'
 import { Select } from '#/components/ui/Input'
@@ -16,27 +17,50 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
   const { classes } = useData()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [rows, setRows] = useState<Row[] | null>(null)
 
   function reset() {
     setText('')
     setRows(null)
     setBusy(false)
+    setSyncing(false)
+    setError(null)
+  }
+
+  function toRows(parsed: ParsedAssignment[]): Row[] {
+    // Default an unmatched class to the first class so the row is always valid.
+    return parsed.map((p) => ({
+      ...p,
+      classId: p.classId ?? classes[0]?.id ?? null,
+      include: true,
+    }))
   }
 
   async function sort() {
     if (!text.trim()) return
+    setError(null)
     setBusy(true)
     const parsed = await parseAssignments(text, classes)
-    // Default an unmatched class to the first class so the row is always valid.
-    setRows(
-      parsed.map((p) => ({
-        ...p,
-        classId: p.classId ?? classes[0]?.id ?? null,
-        include: true,
-      })),
-    )
+    setRows(toRows(parsed))
     setBusy(false)
+  }
+
+  async function pullSchoology() {
+    setError(null)
+    setSyncing(true)
+    const result = await syncSchoology(classes)
+    setSyncing(false)
+    if (result.error) {
+      setError(result.error)
+      return
+    }
+    if (result.assignments.length === 0) {
+      setError('Schoology connected, but no upcoming assignments were found.')
+      return
+    }
+    setRows(toRows(result.assignments))
   }
 
   function addAll() {
@@ -101,23 +125,48 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
       }
     >
       {!rows ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
+          <button
+            onClick={pullSchoology}
+            disabled={syncing}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 text-sm font-semibold text-primary transition hover:bg-primary/10 disabled:opacity-60"
+          >
+            {syncing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Pulling from Schoology…
+              </>
+            ) : (
+              <>
+                <DownloadCloud className="h-4 w-4" /> Pull from Schoology
+              </>
+            )}
+          </button>
+
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-muted-foreground">
+            <span className="h-px flex-1 bg-border" /> or paste
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
           <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
             <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
-            Paste anything — your Schoology to-do list, a planner, an email.
-            Astra reads it, pulls out each assignment, figures out the class and
-            due date, and lets you review before adding.
+            Paste anything — your to-do list, a planner, an email. Astra reads
+            it, pulls out each assignment, figures out the class and due date,
+            and lets you review before adding.
           </p>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            rows={10}
-            autoFocus
+            rows={9}
             placeholder={
               'e.g.\nAP Bio — Lab report due Friday\nCalc problem set 4.3, due tomorrow\nAPUSH DBQ Thursday\nSpanish vocab quiz Monday'
             }
             className="w-full resize-y rounded-xl border border-border bg-card p-3 text-sm outline-none transition placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/25"
           />
+          {error && (
+            <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+              {error}
+            </p>
+          )}
         </div>
       ) : rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
