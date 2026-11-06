@@ -293,6 +293,15 @@ export async function startFresh() {
   await pushToCloud()
 }
 
+/** Fill the account with the seeded demo student (for showing the app off),
+ *  syncing to the cloud before the caller reloads. Reverse with startFresh(). */
+export async function loadDemo() {
+  if (pushTimer) clearTimeout(pushTimer)
+  set(seed())
+  if (pushTimer) clearTimeout(pushTimer)
+  await pushToCloud()
+}
+
 /** Called by the auth layer on sign-out. Clears the view for the next person. */
 export function onSignOut() {
   currentUserId = null

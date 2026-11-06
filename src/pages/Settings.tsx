@@ -13,7 +13,7 @@ import {
   Sun,
   User,
 } from 'lucide-react'
-import { actions, startFresh, useData } from '#/data/store'
+import { actions, loadDemo, startFresh, useData } from '#/data/store'
 import { cloudEnabled } from '#/data/supabase'
 import { useAuth, signOut } from '#/auth/authStore'
 import {
@@ -279,26 +279,24 @@ export function Settings() {
             </Button>
           }
         />
-        {!cloudEnabled && (
-          <Row
-            title="Load demo data"
-            desc="Fill Astra with the seeded example student to explore features."
-            control={
-              <Button
-                variant="soft"
-                size="sm"
-                onClick={() => {
-                  if (confirm('Replace current data with the demo example?')) {
-                    actions.reset()
-                    location.reload()
-                  }
-                }}
-              >
-                Load demo
-              </Button>
-            }
-          />
-        )}
+        <Row
+          title="Load demo data"
+          desc="Fill Astra with a full example student (classes, grades, colleges) — great for showing the app off. Reverse it anytime with Start fresh."
+          control={
+            <Button
+              variant="soft"
+              size="sm"
+              onClick={async () => {
+                if (confirm('Replace current data with the demo example?')) {
+                  await loadDemo()
+                  location.reload()
+                }
+              }}
+            >
+              Load demo
+            </Button>
+          }
+        />
       </Section>
     </div>
   )
