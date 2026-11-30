@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Sparkles, Loader2 } from 'lucide-react'
+import { ArrowRight, Sparkles, Loader2 } from 'lucide-react'
 import { Button } from '#/components/ui/Button'
 import { Input, Field } from '#/components/ui/Input'
 import { signIn, signUp } from '#/auth/authStore'
+import { enterGuest } from '#/auth/guest'
 
 type Mode = 'signin' | 'signup'
 
@@ -122,6 +123,19 @@ export function Auth() {
             {mode === 'signin' ? 'Sign up' : 'Sign in'}
           </button>
         </p>
+
+        <div className="mt-6 flex items-center gap-3 text-[11px] uppercase tracking-wide text-muted-foreground">
+          <span className="h-px flex-1 bg-border" /> or
+          <span className="h-px flex-1 bg-border" />
+        </div>
+        <button
+          type="button"
+          onClick={enterGuest}
+          className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-card py-2.5 text-sm font-semibold transition hover:bg-muted"
+        >
+          View the demo — no account needed
+          <ArrowRight className="h-4 w-4" />
+        </button>
       </div>
     </div>
   )

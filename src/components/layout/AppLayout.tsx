@@ -6,12 +6,14 @@ import { StatusBar } from './StatusBar'
 import { AiDock } from './AiDock'
 import { useData } from '#/data/store'
 import { sendToAstra } from '#/ai/chatStore'
+import { useGuest, exitGuest } from '#/auth/guest'
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const location = useLocation()
   const db = useData()
+  const guest = useGuest()
 
   // Close the mobile sidebar on route change.
   useEffect(() => setSidebarOpen(false), [location.pathname])
@@ -48,6 +50,17 @@ export function AppLayout() {
       <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
 
       <div className="flex min-h-dvh flex-col lg:pl-[248px]">
+        {guest && (
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-gradient-to-r from-primary to-accent px-4 py-1.5 text-center text-xs font-medium text-primary-foreground">
+            <span>You're exploring a live demo with example data.</span>
+            <button
+              onClick={exitGuest}
+              className="rounded-full bg-white/20 px-2 py-0.5 font-semibold underline-offset-2 hover:bg-white/30"
+            >
+              Create your own account →
+            </button>
+          </div>
+        )}
         <TopBar
           onMenu={() => setSidebarOpen(true)}
           onOpenAi={() => setAiOpen(true)}

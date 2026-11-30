@@ -302,6 +302,12 @@ export async function loadDemo() {
   await pushToCloud()
 }
 
+/** Seed demo data into the in-memory store only (no cloud) — used by the public
+ *  "View the demo" guest mode so reviewers see a full app without an account. */
+export function seedDemoLocal() {
+  set(seed())
+}
+
 /** Called by the auth layer on sign-out. Clears the view for the next person. */
 export function onSignOut() {
   currentUserId = null

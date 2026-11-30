@@ -41,6 +41,7 @@ import { Sparkles } from 'lucide-react'
 import { cloudEnabled } from '#/data/supabase'
 import { useSyncStatus } from '#/data/store'
 import { useAuth } from '#/auth/authStore'
+import { useGuest } from '#/auth/guest'
 
 // Routes that are fully built get real pages; everything else renders a
 // roadmap preview from `previews`.
@@ -159,10 +160,11 @@ function LocalApp() {
 /** Cloud mode: require an account, then load the user's synced data. */
 function CloudApp() {
   const { session, loading } = useAuth()
+  const guest = useGuest()
   const sync = useSyncStatus()
   if (loading) return <Splash />
-  if (!session) return <Auth />
-  if (sync !== 'ready') return <Splash />
+  if (!session && !guest) return <Auth />
+  if (session && sync !== 'ready') return <Splash />
   return <RouterProvider router={router} />
 }
 
